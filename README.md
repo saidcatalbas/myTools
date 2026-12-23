@@ -1,11 +1,104 @@
-# myTools
+# myTools — Kişisel Üretkenlik Araçları Paketi
 
-Kişisel verimlilik araçları paketi — her araç hem **bağımsız Windows `.exe` uygulaması (modern masaüstü arayüzü)** hem de **doğrudan komut satırı (CLI)** olarak çalışır.
+Tamamen **yerel (offline-first)**, gizlilik odaklı ve reklamsız 3 masaüstü + CLI aracı:
 
-## Araçlar
+| Araç | EXE / Komut | Ne Yapar? |
+|---|---|---|
+| **FileCraft** | `filecraft.exe` | Hepsi Bir Arada Dosya İşleyici (PDF, Görsel, OCR, Video/Ses, Veri, Arşiv, Klasör/Kopya Avcısı, AES-256, Reçeteler) |
+| **MindVault** | `mindvault.exe` | Kişisel Bilgi Arşivi (Notlar, Web Clipper, PDF/DOCX/Klasör İndeksleyici, FTS5 + Anlamsal Arama, Bilgi Grafiği, RAG Soru-Cevap) |
+| **BriefCast** | `briefcast.exe` | Ses / Video / Toplantı Özetleyici (Yerel Whisper, YouTube & Mikrofon Kaydı, Ollama/API/Çevrimdışı Özet, MindVault Entegrasyonu) |
 
-1. **FileCraft (`filecraft.exe`)** — Hepsi Bir Arada Dosya İşleyici (PDF, Görsel, OCR, Video/Ses, Veri Dönüştürme, Arşiv, Toplu Yeniden Adlandırma, Kopya Bulucu, Şifreleme & Hash)
-2. **MindVault (`mindvault.exe`)** — Kişisel Bilgi Arşivi (Notlar, Web Clipper, PDF/Belge İndeksleme, FTS5 + Anlamsal Arama, Bilgi Grafiği, Sürüm Geçmişi, AI Soru-Cevap)
-3. **BriefCast (`briefcast.exe`)** — Ses / Video / Toplantı Özetleyici (Yerel Whisper Transkripsiyon, YouTube & Mikrofon Kaydı, Ollama/API/Çevrimdışı Özetleme, MindVault Entegrasyonu)
+---
 
-*(Kurulum ve detaylar geliştirme tamamlandıkça güncellenecektir.)*
+## İkili Çalışma Modu (EXE Masaüstü Arayüzü + Doğrudan CLI)
+
+Her üç araç da tek bir bağımsız `.exe` dosyası olarak derlenir:
+- **Çift tıkla** (veya argümansız çalıştır) → Modern, koyu/açık temalı yerel masaüstü uygulama penceresi açılır.
+- **Komut satırından argümanla çalıştır** → Arayüz açmadan doğrudan terminalde çalışır (`--help` ve `--json` destekli).
+
+```powershell
+# İsteğe bağlı: dist klasörünü PATH'e ekleyerek her terminalden doğrudan çağırın
+.\install_cli.ps1
+```
+
+---
+
+## 1. FileCraft (`filecraft.exe`)
+
+- **PDF Stüdyosu:** Birleştir, böl/sayfa çıkar, sıkıştır (`low`/`balanced`/`max`), PDF ↔ Görsel, metin/Markdown çıkarma, sayfa döndürme/silme, filigran + sayfa numarası, AES-256 şifreleme/kilit açma, metadata temizleme.
+- **Görsel Stüdyosu:** Toplu format dönüştürme (WebP, JPG, PNG, HEIC, ICO, TIFF, PDF), yeniden boyutlandırma, hedef boyut (KB) sıkıştırma, EXIF/GPS temizleme, filtreler, filigran, kolaj, favicon paketi.
+- **Çevrimdışı OCR:** Görsellerden ve taranmış PDF'lerden RapidOCR (ONNX) ile harici program gerekmeden metin çıkarma.
+- **Ses & Video (FFmpeg):** Video sıkıştırma (CRF / 1080p-720p-480p), videodan ses çıkarma (MP3/WAV/FLAC/M4A/OGG + ses dengeleme), kırpma (trim), video → palet optimizasyonlu GIF.
+- **Veri & Belge:** CSV ↔ JSON ↔ Excel (`.xlsx`) ↔ YAML ↔ TOML ↔ Markdown Tablo ↔ HTML; Markdown → HTML/PDF; DOCX → TXT/MD.
+- **Arşiv & Klasör & Güvenlik:** ZIP/TAR.GZ/7Z, önizlemeli toplu yeniden adlandırma, SHA-256 kopya dosya avcısı, kategori/tarih bazlı klasör düzenleyici, MD5/SHA-256/SHA-512 hash doğrulama, AES-256-GCM dosya şifreleme, dosya farkı (diff), hazır çok adımlı reçeteler.
+
+### Örnek CLI Komutları
+```powershell
+filecraft pdf merge a.pdf b.pdf -o birlesik.pdf
+filecraft pdf compress rapor.pdf -o rapor_kucuk.pdf --level max
+filecraft image convert foto1.png foto2.jpg --to webp --width 1920 --strip-exif
+filecraft ocr taranmis.pdf -o metin.txt
+filecraft media audio toplanti.mp4 -o ses.mp3 --normalize
+filecraft data convert tablo.csv -o tablo.xlsx
+filecraft folder duplicates C:\Users\pc\Downloads
+filecraft folder rename C:\Foto --prefix tatil_ --numbering --apply
+filecraft security encrypt gizli.pdf -p "parolam"
+filecraft recipe run web-images *.png -o web_hazir
+```
+
+---
+
+## 2. MindVault (`mindvault.exe`)
+
+- **Çok Türlü Bilgi Saklama:** Markdown notlar, Web Clipper (makale metnini temiz çevrimdışı arşivler), PDF/DOCX/TXT/kod klasörü indeksleyici, Chrome/Edge yer imleri HTML içe aktarımı.
+- **Akıllı Arama & Keşif:** SQLite FTS5 + Türkçe karakter toleranslı arama + çevrimdışı TF-IDF anlamsal yakınlık, `[[Wiki-Link]]` & geri bağlantılar, etkileşimli Bilgi Grafiği, sürüm geçmişi.
+- **Arşivime Sor (RAG):** Kendi notlarınıza dayanarak kaynak göstererek yanıt verir (Ollama, Gemini, OpenAI veya %100 çevrimdışı mod).
+- **Obsidian Uyumlu Dışa Aktarım:** YAML frontmatter'lı Markdown klasörü veya tek dosya JSON yedeği.
+
+### Örnek CLI Komutları
+```powershell
+mindvault add "Proje Fikri" --body "Detaylar [[Mimari]] içinde #fikir" --collection "Projeler"
+mindvault clip "https://example.com/makale" --tags "okuma,teknoloji"
+mindvault import C:\Belgelerim\Notlar --recursive
+mindvault search "mimari tasarim"
+mindvault ask "Geçen haftaki toplantıda hangi kararlar alındı?"
+mindvault export C:\Yedek\MindVault_MD --format markdown
+```
+
+---
+
+## 3. BriefCast (`briefcast.exe`)
+
+- **Girdiler:** Yerel ses/video dosyaları (MP3, WAV, M4A, MP4, MKV, WebM...), YouTube / web video linkleri (`yt-dlp`), tarayıcı içi canlı mikrofon kaydı, hazır `.srt` / `.vtt` / `.txt` dosyaları.
+- **Yerel Transkripsiyon:** `faster-whisper` (CTranslate2, VAD filtreli, Türkçe destekli). İlk kullanımda seçilen model `%LOCALAPPDATA%\myTools\models\` klasörüne indirilir.
+- **Akıllı Özetleme:** Otomatik olarak **Ollama** (lokal LLM) → **Gemini / Groq / OpenAI API** → **Yerleşik Çevrimdışı Özetleyici** sırasıyla çalışır. Toplantı Notu, Ders Notu, Video/Podcast ve TL;DR şablonları.
+- **MindVault Köprüsü:** Tek tıkla (veya `--save-to-vault` ile) özet + zaman damgalı transkript doğrudan MindVault'a kaydedilir.
+
+### Örnek CLI Komutları
+```powershell
+briefcast transcribe toplanti.mp4 --model small --lang tr --format srt -o toplanti.srt
+briefcast summarize toplanti.mp4 --template meeting --save-to-vault -o ozet.md
+briefcast youtube "https://www.youtube.com/watch?v=..." --template video --save-to-vault
+briefcast providers
+briefcast history
+```
+
+---
+
+## Geliştirme, Test ve EXE Derleme
+
+```powershell
+# 1. Sanal ortam ve bağımlılıklar (Python 3.12)
+py -3.12 -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt
+
+# 2. Tüm otomatik testleri çalıştır
+.\.venv\Scripts\pytest.exe -v
+
+# 3. Bağımsız .exe dosyalarını derle (dist/filecraft.exe, dist/mindvault.exe, dist/briefcast.exe)
+.\build_all.ps1
+```
+
+## Veri ve Ayar Konumları
+
+Kullanıcı veritabanları, indirilen modeller ve kişisel API ayarları **repo dışında** `%LOCALAPPDATA%\myTools\` altında tutulur; GitHub'a asla yüklenmez.
