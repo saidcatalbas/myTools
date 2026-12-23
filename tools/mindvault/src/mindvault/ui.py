@@ -407,7 +407,7 @@ async function openItem(id) {{
   document.getElementById('btnDelete').style.display = 'inline-flex';
   updateFlagButtons();
 
-  const rel = [...(it.backlinks || []).map(b => ({...b, kind:'Geri Bağlantı'})), ...(data.related || []).map(r => ({...r, kind:'Benzer'}))];
+  const rel = [...(it.backlinks || []).map(b => ({{...b, kind:'Geri Bağlantı'}})), ...(data.related || []).map(r => ({{...r, kind:'Benzer'}}))];
   document.getElementById('relatedBox').innerHTML = rel.map(r =>
     `<button class="btn btn-sm" onclick="openItem(${{r.id}})">${{r.kind==='Geri Bağlantı'?'↩️':'✨'}} ${{esc(r.title)}}</button>`
   ).join('') || '<span style="font-size:12px;color:var(--text-dim)">Henüz ilişkili kayıt yok.</span>';

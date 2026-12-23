@@ -9,7 +9,7 @@ from typing import Any, Optional
 from urllib.parse import urlparse
 
 import docx
-import fitz
+import pymupdf as fitz
 import httpx
 from bs4 import BeautifulSoup
 

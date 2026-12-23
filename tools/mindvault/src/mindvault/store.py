@@ -434,7 +434,7 @@ class VaultStore:
                 df[w] += 1
         n_docs = max(1, len(doc_tfs))
         q_tf = Counter(q_tokens)
-        q_vec = {w: (1 + math.log(cnt)) * math.log((n_docs + 1) / (df.get(w, 0) + 1)) for w, cnt in q_tf.items()}
+        q_vec = {w: (1 + math.log(cnt)) * (math.log((n_docs + 1) / (df.get(w, 0) + 1)) + 1.0) for w, cnt in q_tf.items()}
         q_norm = math.sqrt(sum(v * v for v in q_vec.values())) or 1.0
 
         scored: list[tuple[int, float]] = []
@@ -442,7 +442,7 @@ class VaultStore:
             dot = 0.0
             d_sq = 0.0
             for w, cnt in c.items():
-                w_val = (1 + math.log(cnt)) * math.log((n_docs + 1) / (df.get(w, 0) + 1))
+                w_val = (1 + math.log(cnt)) * (math.log((n_docs + 1) / (df.get(w, 0) + 1)) + 1.0)
                 d_sq += w_val * w_val
                 if w in q_vec:
                     dot += w_val * q_vec[w]
@@ -473,7 +473,7 @@ class VaultStore:
 
     def get_graph(self) -> dict[str, Any]:
         with self._connect() as conn:
-            rows = conn.execute("SELECT id, title, item_type, collection, content FROM items WHERE archived = 0").fetchall()
+            rows = conn.execute("SELECT * FROM items WHERE archived = 0").fetchall()
             items = [self._hydrate(conn, r) for r in rows]
 
         title_to_id = {i["title"].lower(): i["id"] for i in items}

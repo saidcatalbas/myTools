@@ -44,7 +44,8 @@ $CommonArgs = @(
     "--hidden-import", "uvicorn.lifespan.on",
     "--hidden-import", "multipart",
     "--hidden-import", "tkinter",
-    "--hidden-import", "tkinter.filedialog"
+    "--hidden-import", "tkinter.filedialog",
+    "--collect-data", "certifi"
 )
 
 function Build-Tool {
@@ -87,8 +88,10 @@ if ($Target -in @("all", "briefcast")) {
         -ExtraArgs @(
             "--paths", (Join-Path $Root "tools\briefcast\src"),
             "--paths", (Join-Path $Root "tools\mindvault\src"),
-            "--collect-data", "faster_whisper",
+            "--collect-all", "faster_whisper",
             "--collect-binaries", "ctranslate2",
+            "--collect-binaries", "av",
+            "--collect-all", "onnxruntime",
             "--hidden-import", "yt_dlp"
         )
 }

@@ -6,7 +6,7 @@ import io
 from pathlib import Path
 from typing import Any, Optional
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 from PIL import Image
 
 
@@ -46,15 +46,16 @@ def pdf_info(path: str | Path) -> dict[str, Any]:
     with fitz.open(p) as doc:
         meta = dict(doc.metadata or {})
         sizes = []
-        for i in range(min(5, len(doc))):
-            r = doc[i].rect
-            sizes.append({"page": i + 1, "width_pt": round(r.width, 1), "height_pt": round(r.height, 1)})
+        if not doc.needs_pass:
+            for i in range(min(5, len(doc))):
+                r = doc[i].rect
+                sizes.append({"page": i + 1, "width_pt": round(r.width, 1), "height_pt": round(r.height, 1)})
         return {
             "file": str(p),
             "size_bytes": p.stat().st_size,
-            "pages": len(doc),
-            "encrypted": doc.is_encrypted,
-            "needs_pass": doc.needs_pass,
+            "pages": 0 if doc.needs_pass else len(doc),
+            "encrypted": bool(doc.is_encrypted),
+            "needs_pass": bool(doc.needs_pass),
             "metadata": meta,
             "sample_page_sizes": sizes,
         }

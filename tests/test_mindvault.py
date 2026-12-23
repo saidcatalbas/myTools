@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import docx
-import fitz
+import pymupdf as fitz
 import markdown as md_lib
 import openpyxl
 import yaml

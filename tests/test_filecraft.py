@@ -6,9 +6,9 @@ import json
 import subprocess
 from pathlib import Path
 
-import fitz
+import pymupdf as fitz
 from fastapi.testclient import TestClient
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from typer.testing import CliRunner
 
 from filecraft.archive_ops import (
@@ -28,6 +28,7 @@ from filecraft.cli import app as cli_app
 from filecraft.data_ops import convert_data_file
 from filecraft.image_ops import generate_favicon_pack, image_collage, image_info, image_process
 from filecraft.media_ops import extract_or_convert_audio, media_probe, media_trim, video_convert_compress, video_to_gif
+from filecraft.ocr_ops import run_ocr
 from filecraft.pdf_ops import (
     images_to_pdf,
     pdf_compress,
@@ -249,3 +250,18 @@ def test_filecraft_cli_and_web(tmp_path: Path) -> None:
     client = TestClient(create_app())
     assert client.get("/api/health").status_code == 200
     assert "FileCraft" in client.get("/").text
+
+
+def test_offline_ocr_on_generated_image(tmp_path: Path) -> None:
+    img_path = tmp_path / "ocr_sample.png"
+    im = Image.new("RGB", (600, 140), (255, 255, 255))
+    draw = ImageDraw.Draw(im)
+    try:
+        font = ImageFont.truetype("arial.ttf", 40)
+    except Exception:
+        font = ImageFont.load_default()
+    draw.text((30, 45), "FILECRAFT OCR 2026", fill=(0, 0, 0), font=font)
+    im.save(img_path)
+
+    res = run_ocr(img_path)
+    assert "FILECRAFT" in res["text"].upper() or "2026" in res["text"]
