@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mytools"
+version = "1.0.0"
+description = "Kisisel masaustu ve CLI uretkenlik araclari paketi: FileCraft, MindVault, BriefCast"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Said Catalbas" }]
+
+[project.scripts]
+filecraft = "filecraft.cli:main"
+mindvault = "mindvault.cli:main"
+briefcast = "briefcast.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["shared", "tools/filecraft/src", "tools/mindvault/src", "tools/briefcast/src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["shared", "tools/filecraft/src", "tools/mindvault/src", "tools/briefcast/src"]

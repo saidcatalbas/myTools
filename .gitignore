@@ -1,0 +1,37 @@
+# Python & venv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build & PyInstaller outputs (EXE releases are published via GitHub Releases)
+build/
+dist/
+*.spec.bak
+
+# Local user data, databases, secrets, caches, models
+.env
+*.env
+.mytools/
+data/
+models/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+tmp/
+*.tmp
