@@ -75,6 +75,14 @@ def create_app(db_path: Optional[str | Path] = None) -> FastAPI:
             "status": "ok",
             "app": "BriefCast",
             "version": __version__,
+        }
+
+    @app.get("/api/status")
+    def status() -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "app": "BriefCast",
+            "version": __version__,
             "ffmpeg": bool(find_ffmpeg()),
             "models": AVAILABLE_WHISPER_MODELS,
             "templates": TEMPLATES,

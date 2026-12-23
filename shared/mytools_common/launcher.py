@@ -53,7 +53,7 @@ def _wait_for_server(url: str, timeout: float = 15.0) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            with urllib.request.urlopen(url, timeout=1.0) as resp:
+            with urllib.request.urlopen(url, timeout=2.5) as resp:
                 if resp.status < 500:
                     return True
         except Exception:

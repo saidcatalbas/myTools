@@ -95,8 +95,15 @@ py -3.12 -m venv .venv
 # 2. Tüm otomatik testleri çalıştır
 .\.venv\Scripts\pytest.exe -v
 
-# 3. Bağımsız .exe dosyalarını derle (dist/filecraft.exe, dist/mindvault.exe, dist/briefcast.exe)
+# 3. Bağımsız .exe dosyalarını derle (anında açılış için --onedir; tek dosya için -OneFile)
 .\build_all.ps1
+# Çıktılar:
+#   dist\filecraft\filecraft.exe  (+ dist\FileCraft.lnk)
+#   dist\mindvault\mindvault.exe  (+ dist\MindVault.lnk)
+#   dist\briefcast\briefcast.exe  (+ dist\BriefCast.lnk)
+
+# 4. Her terminalden doğrudan çağırmak için PATH'e ekle
+.\install_cli.ps1
 ```
 
 ## Veri ve Ayar Konumları

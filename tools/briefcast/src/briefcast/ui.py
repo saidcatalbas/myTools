@@ -519,7 +519,7 @@ async function saveSettings() {{
 }}
 
 async function loadHealth() {{
-  const h = await (await fetch('/api/health')).json();
+  const h = await (await fetch('/api/status')).json();
   const p = h.providers;
   const badges = [
     `<span class="badge ${{h.ffmpeg?'badge-success':'badge-warning'}}">${{h.ffmpeg?'✓ FFmpeg':'⚠ FFmpeg Yok'}}</span>`,

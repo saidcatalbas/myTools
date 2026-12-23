@@ -66,7 +66,7 @@ def check_providers() -> dict[str, Any]:
     ollama_models: list[str] = []
     ollama_ok = False
     try:
-        r = httpx.get(f"{ollama_url}/api/tags", timeout=2.0)
+        r = httpx.get(f"{ollama_url}/api/tags", timeout=0.6)
         if r.status_code == 200:
             ollama_ok = True
             ollama_models = [m.get("name") for m in r.json().get("models", []) if m.get("name")]

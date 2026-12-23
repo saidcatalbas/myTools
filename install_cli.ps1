@@ -1,15 +1,21 @@
 ﻿<#
 .SYNOPSIS
-    myTools dist klasorunu kullanici Windows PATH degiskenine ekler.
+    myTools derlenmis EXE klasorlerini kullanici Windows PATH degiskenine ekler.
     Boylece herhangi bir PowerShell/CMD penceresinden dogrudan `filecraft`, `mindvault`, `briefcast` komutlari calisir.
 #>
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $DistDir = Join-Path $Root "dist"
 
-if (-not (Test-Path $DistDir)) {
-    Write-Warning "dist klasoru henuz olusturulmamis. Once .\build_all.ps1 calistirin."
-    New-Item -ItemType Directory -Path $DistDir -Force | Out-Null
+$Targets = @(
+    (Join-Path $DistDir "filecraft"),
+    (Join-Path $DistDir "mindvault"),
+    (Join-Path $DistDir "briefcast"),
+    $DistDir
+) | Where-Object { Test-Path $_ }
+
+if (-not $Targets.Count) {
+    throw "dist klasoru bos. Once .\build_all.ps1 calistirin."
 }
 
 $CurrentPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -18,11 +24,19 @@ if ($CurrentPath) {
     $Parts = $CurrentPath.Split(";") | Where-Object { $_ -and $_.Trim() -ne "" }
 }
 
-if ($Parts -contains $DistDir) {
-    Write-Host "✓ Zaten PATH icinde: $DistDir" -ForegroundColor Green
+$Added = @()
+foreach ($dir in $Targets) {
+    if ($Parts -notcontains $dir) {
+        $Parts += $dir
+        $Added += $dir
+    }
+}
+
+if ($Added.Count -gt 0) {
+    [Environment]::SetEnvironmentVariable("Path", ($Parts -join ";"), "User")
+    Write-Host "✓ Kullanici PATH'ine eklendi:" -ForegroundColor Green
+    $Added | ForEach-Object { Write-Host "  + $_" -ForegroundColor Cyan }
+    Write-Host "Not: Yeni acilan tum PowerShell/CMD pencerelerinde filecraft, mindvault ve briefcast dogrudan calisacaktir." -ForegroundColor Yellow
 } else {
-    $NewPath = ($Parts + $DistDir) -join ";"
-    [Environment]::SetEnvironmentVariable("Path", $NewPath, "User")
-    Write-Host "✓ Kullanici PATH'ine eklendi: $DistDir" -ForegroundColor Green
-    Write-Host "Not: Degisikligin etkin olmasi icin yeni bir terminal acin." -ForegroundColor Yellow
+    Write-Host "✓ Tum myTools EXE yollari zaten PATH icinde." -ForegroundColor Green
 }
