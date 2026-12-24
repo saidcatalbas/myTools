@@ -242,9 +242,76 @@ def test_web_security_hardening_and_api_flow(tmp_path: Path) -> None:
         assert "onclick=" not in idx_html.text
         assert client.get("/static/app.js").status_code == 200
         assert client.get("/static/style.css").status_code == 200
+        assert client.get("/favicon.ico").status_code == 200
         assert client.get("/static/../../etc/passwd").status_code == 404
+
+        # 11. In-place text lines extraction, surgical edit, and Find & Replace via API
+        lines_res = client.get(f"/api/docs/{doc_id}/pages/1/text-lines", headers=headers)
+        assert lines_res.status_code == 200 and len(lines_res.json()["lines"]) >= 1
+        ln = lines_res.json()["lines"][0]
+        ed_res = client.post(
+            f"/api/docs/{doc_id}/pages/1/edit-text",
+            json={
+                "x0_pct": ln["x0_pct"], "y0_pct": ln["y0_pct"],
+                "x1_pct": ln["x1_pct"], "y1_pct": ln["y1_pct"],
+                "origin_x_pct": ln["origin_x_pct"], "origin_y_pct": ln["origin_y_pct"],
+                "new_text": "Merhaba Said ben!",
+                "font_size": ln["font_size"], "color": ln["color"],
+            },
+            headers=headers,
+        )
+        assert ed_res.status_code == 200
+        txt_p1 = client.get(f"/api/docs/{doc_id}/text?page=1", headers=headers).json()["text"]
+        assert "Merhaba Said ben!" in txt_p1
+        assert "GIZLI_TC_98765432100" not in txt_p1
+
+        fr_res = client.post(
+            f"/api/docs/{doc_id}/find-replace",
+            json={"find_text": "Merhaba Said ben!", "replace_text": "Selam Said!"},
+            headers=headers,
+        )
+        assert fr_res.status_code == 200 and fr_res.json()["replaced_count"] == 1
+        assert "Selam Said!" in client.get(f"/api/docs/{doc_id}/text?page=1", headers=headers).json()["text"]
     finally:
         engine.cleanup()
+
+
+def test_direct_text_edit_preserves_background_graphics(tmp_path: Path) -> None:
+    """Verify editing 'Merhaba benim adım Said.' -> 'Merhaba Said ben!' keeps colored background intact."""
+    pdf_path = tmp_path / "banner.pdf"
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    page.draw_rect(fitz.Rect(50, 70, 500, 130), color=(0.2, 0.3, 0.6), fill=(0.9, 0.94, 1.0))
+    page.insert_font(fontname="tr", fontfile=r"C:\Windows\Fonts\segoeui.ttf")
+    page.insert_text(fitz.Point(72, 105), "Merhaba benim adım Said.", fontsize=15, fontname="tr", color=(0.1, 0.15, 0.4))
+    doc.save(pdf_path)
+    doc.close()
+
+    eng = PdfStudioEngine()
+    try:
+        info = eng.open_path(pdf_path)
+        doc_id = info["doc_id"]
+        lines = eng.get_page_text_lines(doc_id, 1)
+        assert len(lines) == 1 and lines[0]["text"] == "Merhaba benim adım Said."
+
+        ln = lines[0]
+        eng.edit_text_region(
+            doc_id, 1,
+            x0_pct=ln["x0_pct"], y0_pct=ln["y0_pct"], x1_pct=ln["x1_pct"], y1_pct=ln["y1_pct"],
+            origin_x_pct=ln["origin_x_pct"], origin_y_pct=ln["origin_y_pct"],
+            new_text="Merhaba Said ben!",
+            font_size=ln["font_size"], color=ln["color"], bold=ln["bold"], italic=ln["italic"],
+        )
+        out_path = tmp_path / "banner_edited.pdf"
+        eng.save_to_disk(doc_id, target_path=out_path)
+
+        with fitz.open(out_path) as check:
+            txt = check[0].get_text("text").strip()
+            assert txt == "Merhaba Said ben!"
+            assert "Merhaba benim adım Said." not in txt
+            assert len(check[0].get_drawings()) >= 1  # Background banner survived!
+    finally:
+        eng.cleanup()
 
 
 def test_pdfstudio_cli_commands(tmp_path: Path) -> None:
@@ -259,9 +326,18 @@ def test_pdfstudio_cli_commands(tmp_path: Path) -> None:
     r_san = runner.invoke(cli_app, ["sanitize", str(mal), "-o", str(clean), "--strip-links", "--json"])
     assert r_san.exit_code == 0 and json.loads(r_san.output)["post_audit"]["risk_level"] == "clean"
 
-    sec = _create_sample_pdf(tmp_path / "cli_sec.pdf", text="TCNO_11223344556")
+    sec = _create_sample_pdf(tmp_path / "cli_sec.pdf", text="Merhaba benim adim Said.")
+    rep = tmp_path / "cli_rep.pdf"
+    r_rep = runner.invoke(
+        cli_app, ["replace", str(sec), "-f", "Merhaba benim adim Said.", "-r", "Merhaba Said ben!", "-o", str(rep), "--json"]
+    )
+    assert r_rep.exit_code == 0 and json.loads(r_rep.output)["replaced_count"] == 2
+    with fitz.open(rep) as d:
+        assert "Merhaba Said ben!" in d[0].get_text()
+        assert "Merhaba benim adim Said." not in d[0].get_text()
+
     red = tmp_path / "cli_red.pdf"
-    r_red = runner.invoke(cli_app, ["redact", str(sec), "-q", "TCNO_11223344556", "-o", str(red), "--json"])
+    r_red = runner.invoke(cli_app, ["redact", str(sec), "-q", "Said", "-o", str(red), "--json"])
     assert r_red.exit_code == 0 and json.loads(r_red.output)["redacted_matches"] == 2
     with fitz.open(red) as d:
-        assert "TCNO_11223344556" not in d[0].get_text()
+        assert "Said" not in d[0].get_text()

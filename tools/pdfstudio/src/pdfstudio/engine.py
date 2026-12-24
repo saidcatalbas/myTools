@@ -35,20 +35,53 @@ def _hex_to_rgb01(color_hex: str) -> tuple[float, float, float]:
     return (int(c[0:2], 16) / 255.0, int(c[2:4], 16) / 255.0, int(c[4:6], 16) / 255.0)
 
 
-def _find_unicode_font(bold: bool = False, mono: bool = False) -> Optional[str]:
+def _find_unicode_font(
+    bold: bool = False,
+    italic: bool = False,
+    serif: bool = False,
+    mono: bool = False,
+) -> Optional[str]:
     """Locate a Windows TrueType font with full Turkish Unicode glyph support."""
     win_fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
     if mono:
-        candidates = ["consolab.ttf" if bold else "consola.ttf", "lucon.ttf"]
-    elif bold:
-        candidates = ["segoeuib.ttf", "arialbd.ttf", "calibrib.ttf", "tahomabd.ttf"]
+        if bold and italic:
+            candidates = ["consolaz.ttf", "consolab.ttf", "consola.ttf"]
+        elif bold:
+            candidates = ["consolab.ttf", "consola.ttf"]
+        elif italic:
+            candidates = ["consolai.ttf", "consola.ttf"]
+        else:
+            candidates = ["consola.ttf", "lucon.ttf"]
+    elif serif:
+        if bold and italic:
+            candidates = ["timesbi.ttf", "georgiab.ttf", "timesbd.ttf", "times.ttf"]
+        elif bold:
+            candidates = ["timesbd.ttf", "georgiab.ttf", "times.ttf"]
+        elif italic:
+            candidates = ["timesi.ttf", "georgiai.ttf", "times.ttf"]
+        else:
+            candidates = ["times.ttf", "georgia.ttf", "cambria.ttc"]
     else:
-        candidates = ["segoeui.ttf", "arial.ttf", "calibri.ttf", "tahoma.ttf"]
+        if bold and italic:
+            candidates = ["segoeuiz.ttf", "arialbi.ttf", "calibriz.ttf", "segoeuib.ttf", "arialbd.ttf"]
+        elif bold:
+            candidates = ["segoeuib.ttf", "arialbd.ttf", "calibrib.ttf", "tahomabd.ttf"]
+        elif italic:
+            candidates = ["segoeuii.ttf", "ariali.ttf", "calibrii.ttf", "segoeui.ttf"]
+        else:
+            candidates = ["segoeui.ttf", "arial.ttf", "calibri.ttf", "tahoma.ttf"]
     for name in candidates:
         p = win_fonts / name
         if p.is_file():
             return str(p)
     return None
+
+
+def _int_color_to_hex(color_int: int) -> str:
+    r = (color_int >> 16) & 255
+    g = (color_int >> 8) & 255
+    b = color_int & 255
+    return f"#{r:02x}{g:02x}{b:02x}"
 
 
 @dataclass
@@ -325,6 +358,230 @@ class PdfStudioEngine:
         result, _ = engine(arr)
         lines = [str(item[1]) for item in (result or [])]
         return {"page": page_num, "text": "\n".join(lines), "line_count": len(lines)}
+
+    # -----------------------------------------------------------------------
+    # Direct In-Place PDF Text Extraction, Editing & Find-and-Replace
+    # -----------------------------------------------------------------------
+    def get_page_text_lines(self, doc_id: str, page_num: int) -> list[dict[str, Any]]:
+        """Extract all editable text lines on a page with exact geometry, baseline, and style."""
+        sess = self.get(doc_id)
+        with sess.lock:
+            if sess.doc.is_encrypted:
+                raise ValueError("Belge şifreli.")
+            page = sess.doc[page_num - 1]
+            pr = page.rect
+            pw = max(1.0, pr.width)
+            ph = max(1.0, pr.height)
+            raw = page.get_text("dict")
+            lines_out: list[dict[str, Any]] = []
+            line_idx = 0
+            for blk in raw.get("blocks", []):
+                if blk.get("type") != 0:
+                    continue
+                for ln in blk.get("lines", []):
+                    spans = [s for s in ln.get("spans", []) if s.get("text", "")]
+                    if not spans:
+                        continue
+                    joined = "".join(s["text"] for s in spans)
+                    if not joined.strip():
+                        continue
+                    # Pick dominant span (most non-whitespace chars) for style inheritance
+                    dom = max(spans, key=lambda s: len(s["text"].strip()))
+                    bbox = ln["bbox"]
+                    origin = dom.get("origin") or (bbox[0], bbox[3])
+                    font_low = (dom.get("font") or "").lower()
+                    flags = int(dom.get("flags") or 0)
+                    bold = bool(flags & 16) or any(k in font_low for k in ("bold", "black", "heavy", "demi", "semibold"))
+                    italic = bool(flags & 2) or any(k in font_low for k in ("italic", "oblique", "slant"))
+                    mono = bool(flags & 8) or any(k in font_low for k in ("mono", "courier", "consola", "code"))
+                    serif = (not mono) and (bool(flags & 4) or any(k in font_low for k in ("times", "serif", "georgia", "cambria", "garamond")))
+                    lines_out.append({
+                        "id": line_idx,
+                        "text": joined,
+                        "x0_pct": round(bbox[0] / pw, 6),
+                        "y0_pct": round(bbox[1] / ph, 6),
+                        "x1_pct": round(bbox[2] / pw, 6),
+                        "y1_pct": round(bbox[3] / ph, 6),
+                        "origin_x_pct": round(origin[0] / pw, 6),
+                        "origin_y_pct": round(origin[1] / ph, 6),
+                        "font_size": round(float(dom.get("size") or 12.0), 1),
+                        "color": _int_color_to_hex(int(dom.get("color") or 0)),
+                        "bold": bold,
+                        "italic": italic,
+                        "serif": serif,
+                        "mono": mono,
+                        "font_name": dom.get("font") or "",
+                    })
+                    line_idx += 1
+            return lines_out
+
+    def _insert_styled_text(
+        self,
+        page: fitz.Page,
+        *,
+        origin_x: float,
+        origin_y: float,
+        text: str,
+        font_size: float,
+        color: str,
+        bold: bool = False,
+        italic: bool = False,
+        serif: bool = False,
+        mono: bool = False,
+    ) -> None:
+        if not text:
+            return
+        fontfile = _find_unicode_font(bold=bold, italic=italic, serif=serif, mono=mono)
+        style_key = f"tr_{'s' if serif else ('m' if mono else 'n')}_{'b' if bold else ''}{'i' if italic else ''}"
+        if fontfile:
+            page.insert_font(fontname=style_key, fontfile=fontfile)
+            fname = style_key
+        else:
+            fname = "helv"
+        rgb = _hex_to_rgb01(color)
+        lines = text.splitlines()
+        line_h = font_size * 1.28
+        for i, ln_text in enumerate(lines):
+            if ln_text:
+                page.insert_text(
+                    fitz.Point(origin_x, origin_y + i * line_h),
+                    ln_text,
+                    fontsize=font_size,
+                    fontname=fname,
+                    color=rgb,
+                )
+
+    def edit_text_region(
+        self,
+        doc_id: str,
+        page_num: int,
+        *,
+        x0_pct: float,
+        y0_pct: float,
+        x1_pct: float,
+        y1_pct: float,
+        new_text: str,
+        font_size: float = 12.0,
+        color: str = "#111111",
+        bold: bool = False,
+        italic: bool = False,
+        serif: bool = False,
+        mono: bool = False,
+        origin_x_pct: Optional[float] = None,
+        origin_y_pct: Optional[float] = None,
+    ) -> dict[str, Any]:
+        """Surgically replace existing PDF text while preserving underlying graphics, shading, and images."""
+        sess = self.get(doc_id)
+        with sess.lock:
+            sess.snapshot_for_undo()
+            page = sess.doc[page_num - 1]
+            pr = page.rect
+            x0 = min(x0_pct, x1_pct) * pr.width
+            y0 = min(y0_pct, y1_pct) * pr.height
+            x1 = max(x0_pct, x1_pct) * pr.width
+            y1 = max(y0_pct, y1_pct) * pr.height
+
+            # Tighten vertical edge slightly when tall enough so adjacent tightly-spaced lines are never clipped
+            inset_y = 0.6 if (y1 - y0) > 6.0 else 0.0
+            redact_rect = fitz.Rect(max(0.0, x0 - 0.5), y0 + inset_y, min(pr.width, x1 + 0.5), y1 - inset_y)
+            page.add_redact_annot(redact_rect, fill=False)
+            page.apply_redactions(
+                images=fitz.PDF_REDACT_IMAGE_NONE,
+                graphics=fitz.PDF_REDACT_LINE_ART_NONE,
+            )
+
+            if new_text.strip():
+                ox = (origin_x_pct * pr.width) if origin_x_pct is not None else x0
+                oy = (origin_y_pct * pr.height) if origin_y_pct is not None else (y0 + font_size * 0.88)
+                self._insert_styled_text(
+                    page,
+                    origin_x=ox,
+                    origin_y=oy,
+                    text=new_text,
+                    font_size=font_size,
+                    color=color,
+                    bold=bold,
+                    italic=italic,
+                    serif=serif,
+                    mono=mono,
+                )
+            return self.describe_session(sess)
+
+    def find_and_replace_text(
+        self,
+        doc_id: str,
+        find_text: str,
+        replace_text: str,
+        *,
+        page_num: Optional[int] = None,
+        case_sensitive: bool = False,
+    ) -> dict[str, Any]:
+        """Replace matching text on one page or across the entire PDF while keeping original formatting & background."""
+        import re as _re
+
+        needle = find_text
+        if not needle:
+            raise ValueError("Aranacak metin boş olamaz.")
+        sess = self.get(doc_id)
+        with sess.lock:
+            if sess.doc.is_encrypted:
+                raise ValueError("Belge şifreli.")
+            target_pages = [page_num] if page_num else list(range(1, len(sess.doc) + 1))
+            flags = 0 if case_sensitive else _re.IGNORECASE
+            pattern = _re.compile(_re.escape(needle), flags)
+
+            # Inspect matches first before creating an undo snapshot
+            plan: list[tuple[int, list[dict[str, Any]]]] = []
+            total_replacements = 0
+            for pno in target_pages:
+                lines = self.get_page_text_lines(doc_id, pno)
+                page_edits = []
+                for ln in lines:
+                    new_str, cnt = pattern.subn(lambda _: replace_text, ln["text"])
+                    if cnt > 0:
+                        page_edits.append({**ln, "new_text": new_str, "count": cnt})
+                        total_replacements += cnt
+                if page_edits:
+                    plan.append((pno, page_edits))
+
+            if total_replacements == 0:
+                return {"replaced_count": 0, "pages_affected": 0, "doc": self.describe_session(sess)}
+
+            sess.snapshot_for_undo()
+            for pno, page_edits in plan:
+                page = sess.doc[pno - 1]
+                pr = page.rect
+                for ed in page_edits:
+                    x0 = ed["x0_pct"] * pr.width
+                    y0 = ed["y0_pct"] * pr.height
+                    x1 = ed["x1_pct"] * pr.width
+                    y1 = ed["y1_pct"] * pr.height
+                    inset_y = 0.6 if (y1 - y0) > 6.0 else 0.0
+                    r_rect = fitz.Rect(max(0.0, x0 - 0.5), y0 + inset_y, min(pr.width, x1 + 0.5), y1 - inset_y)
+                    page.add_redact_annot(r_rect, fill=False)
+                page.apply_redactions(
+                    images=fitz.PDF_REDACT_IMAGE_NONE,
+                    graphics=fitz.PDF_REDACT_LINE_ART_NONE,
+                )
+                for ed in page_edits:
+                    if ed["new_text"].strip():
+                        self._insert_styled_text(
+                            page,
+                            origin_x=ed["origin_x_pct"] * pr.width,
+                            origin_y=ed["origin_y_pct"] * pr.height,
+                            text=ed["new_text"],
+                            font_size=ed["font_size"],
+                            color=ed["color"],
+                            bold=ed["bold"],
+                            italic=ed["italic"],
+                            serif=ed["serif"],
+                            mono=ed["mono"],
+                        )
+            return {
+                "replaced_count": total_replacements,
+                "pages_affected": len(plan),
+                "doc": self.describe_session(sess),
+            }
 
     # -----------------------------------------------------------------------
     # Interactive Page Editing (Coordinates normalized 0.0..1.0 to page rect!)

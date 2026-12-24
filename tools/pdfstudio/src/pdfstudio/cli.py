@@ -152,6 +152,33 @@ def cmd_redact_text(
         console.print(f"[bold green]✓ {hits} eşleşme kalıcı olarak sansürlendi:[/bold green] {output}")
 
 
+@app.command("replace")
+def cmd_replace_text(
+    file: Path = typer.Argument(..., help="Düzenlenecek PDF dosyası"),
+    find: str = typer.Option(..., "-f", "--find", help="Değiştirilecek mevcut metin"),
+    replace: str = typer.Option(..., "-r", "--replace", help="Yeni metin"),
+    output: Path = typer.Option(..., "-o", "--output", help="Kaydedilecek PDF dosyası"),
+    page: Optional[int] = typer.Option(None, "-p", "--page", help="Sadece belirli sayfa (boşsa tüm belge)"),
+    case_sensitive: bool = typer.Option(False, "--case-sensitive"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """PDF içindeki mevcut metni orijinal font boyutu, rengi ve arka planını koruyarak değiştirir."""
+    eng = PdfStudioEngine()
+    try:
+        info = eng.open_path(file)
+        res = eng.find_and_replace_text(
+            info["doc_id"], find, replace, page_num=page, case_sensitive=case_sensitive
+        )
+        eng.save_to_disk(info["doc_id"], target_path=output)
+        out = {"output": str(output), "replaced_count": res["replaced_count"], "pages_affected": res["pages_affected"]}
+        if json_out:
+            typer.echo(json.dumps(out, indent=2, ensure_ascii=False))
+        else:
+            console.print(f"[bold green]✓ {res['replaced_count']} metin değiştirildi ({res['pages_affected']} sayfa):[/bold green] {output}")
+    finally:
+        eng.cleanup()
+
+
 @app.command("info")
 def cmd_info(file: Path, json_out: bool = typer.Option(False, "--json")) -> None:
     """PDF sayfa sayısı, form alanları ve temel bilgiler."""

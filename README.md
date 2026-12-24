@@ -86,23 +86,24 @@ briefcast history
 
 ---
 
-## 4. PDFStudio (`pdfstudio.exe`)
+## 4. PDFStudio (`pdfstudio.exe` + `pdfstudio-cli.exe`)
 
 Günlük tüm PDF okuma, düzenleme, imzalama ve güvenlik ihtiyaçları için sıfırdan sertleştirilmiş kişisel PDF editörü:
 
-- **Okuma & Gezinme:** Yüksek DPI render, Normal / Sepya / Gece Okuma modları, canlı sayfa önizlemeleri, İçindekiler (Outline) ağacı, tam metin arama (sayfa üzerinde sarı vurgulama), çoklu sekme ve **Windows "Birlikte Aç" / sürükle-bırak (`pdfstudio dosya.pdf`)** desteği.
-- **Doğrudan Sayfa Üzerinde Düzenleme:** Türkçe Unicode fontlarla metin ekleme, mevcut metni kapatıp değiştirme, vurgulama, serbest kalem çizimi, şekiller (dikdörtgen, ok, çizgi, elips), yapışkan yorum notları, **gerçek kalıcı sansürleme (redaksiyon)**, çizilebilir/kayıtlı dijital imza & damga, 25 adımlı Geri Al/Yinele (`Ctrl+Z`/`Ctrl+Y`).
-- **Formlar & Sayfa Yönetimi:** Doldurulabilir AcroForm algılama/doldurma/düzleştirme; sürükle-bırak sayfa sıralama, döndürme, çoğaltma, boş sayfa ekleme, başka PDF ile birleştirme, sayfa ayırma, filigran/üst-alt bilgi/sayfa no, sıkıştırma ve çevrimdışı OCR.
-- **Güvenlik Mimarisi:** PDF JavaScript motoru barındırmaz (JS exploit koruması); tek kullanımlık oturum anahtarı + `HttpOnly; SameSite=Strict` çerez + `X-PDFStudio-CSRF` + localhost `Host`/Same-Origin doğrulama + katı `script-src 'self'` CSP; atomik dosya kaydı; yerleşik **PDF Güvenlik Denetçisi & Temizleyici** ve AES-256 şifreleme.
+- **Sıfır Komut Penceresi:** `pdfstudio.exe` saf Windows GUI (`IMAGE_SUBSYSTEM_WINDOWS_GUI`) ve özel uygulama ikonuyla derlenir; çift tıklandığında veya *Birlikte Aç* ile açıldığında arkada hiçbir siyah komut penceresi çıkmaz. Komut satırı işlemleri için aynı klasörde `pdfstudio-cli.exe` yer alır.
+- **Doğrudan Metin Düzenleme & Bul-Değiştir:** *Metin Düzenle* modunda (veya *Oku* modunda çift tıklayarak) PDF üzerindeki herhangi bir yazıya tıklayıp orijinal punto, renk, yazı tipi ve arka plan grafiğini koruyarak yerinde değiştirebilirsiniz; ayrıca sayfa veya tüm belge genelinde **Bul & Değiştir** sunar.
+- **Okuma & Gezinme:** Yüksek DPI render, Normal / Sepya / Gece Okuma modları, altta yüzen yarı saydam okuma çubuğu, açılır-kapanır kenar çubuğu, canlı sayfa önizlemeleri, İçindekiler (Outline) ağacı, çoklu sekme ve **Windows "Birlikte Aç" / sürükle-bırak** desteği.
+- **İşaretleme, İmza, Form & Sayfa Yönetimi:** Yeni Türkçe metin ekleme, vurgulama, serbest kalem çizimi, şekiller/oklar, yapışkan yorum notu, **gerçek kalıcı sansürleme (redaksiyon)**, dijital imza & damga, AcroForm doldurma/düzleştirme, sürükle-bırak sayfa sıralama, birleştirme/ayırma, filigran/sayfa no, sıkıştırma ve çevrimdışı OCR.
+- **Güvenlik Mimarisi:** PDF JavaScript motoru barındırmaz; tek kullanımlık oturum anahtarı + `HttpOnly; SameSite=Strict` çerez + `X-PDFStudio-CSRF` + localhost `Host`/Same-Origin doğrulama + katı `script-src 'self'` CSP; atomik dosya kaydı; yerleşik **PDF Güvenlik Denetçisi & Temizleyici** ve AES-256 şifreleme.
 
 ### Örnek CLI Komutları
 ```powershell
-pdfstudio rapor.pdf                                    # Doğrudan editörde açar
-pdfstudio audit supheli.pdf                            # JS, otomatik eylem, ek ve metadata tarar
-pdfstudio sanitize supheli.pdf -o temiz.pdf --strip-links
-pdfstudio redact sozlesme.pdf -q "12345678901" -o sansurlu.pdf
-pdfstudio protect gizli.pdf -o sifreli.pdf -p "GucluParola"
-pdfstudio compress buyuk.pdf -o kucuk.pdf --level max
+pdfstudio rapor.pdf                                                    # Komut penceresiz doğrudan editörde açar
+pdfstudio-cli replace belge.pdf -f "Merhaba benim adım Said." -r "Merhaba Said ben!" -o yeni.pdf
+pdfstudio-cli audit supheli.pdf                                        # JS, otomatik eylem, ek ve metadata tarar
+pdfstudio-cli sanitize supheli.pdf -o temiz.pdf --strip-links
+pdfstudio-cli redact sozlesme.pdf -q "12345678901" -o sansurlu.pdf
+pdfstudio-cli protect gizli.pdf -o sifreli.pdf -p "GucluParola"
 ```
 
 ---

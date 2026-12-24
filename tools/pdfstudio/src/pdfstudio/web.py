@@ -90,6 +90,29 @@ class AddTextReq(BaseModel):
     height_pct: float = 0.0
 
 
+class EditTextReq(BaseModel):
+    x0_pct: float
+    y0_pct: float
+    x1_pct: float
+    y1_pct: float
+    new_text: str
+    font_size: float = 12.0
+    color: str = "#111111"
+    bold: bool = False
+    italic: bool = False
+    serif: bool = False
+    mono: bool = False
+    origin_x_pct: Optional[float] = None
+    origin_y_pct: Optional[float] = None
+
+
+class FindReplaceReq(BaseModel):
+    find_text: str
+    replace_text: str
+    page_num: Optional[int] = None
+    case_sensitive: bool = False
+
+
 class HighlightReq(BaseModel):
     x0_pct: float
     y0_pct: float
@@ -253,10 +276,21 @@ def create_app(initial_file: Optional[str | Path] = None) -> tuple[FastAPI, Sess
 
     @app.get("/static/{filename}")
     def serve_static(filename: str) -> FileResponse:
-        allowed = {"app.js": "application/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8"}
+        allowed = {
+            "app.js": "application/javascript; charset=utf-8",
+            "style.css": "text/css; charset=utf-8",
+            "favicon.ico": "image/x-icon",
+        }
         if filename not in allowed:
             raise HTTPException(status_code=404, detail="Dosya bulunamadı.")
         return FileResponse(static_dir / filename, media_type=allowed[filename])
+
+    @app.get("/favicon.ico")
+    def favicon() -> Response:
+        ico = static_dir / "favicon.ico"
+        if ico.is_file():
+            return FileResponse(ico, media_type="image/x-icon")
+        return Response(status_code=204)
 
     @app.get("/api/session/info")
     def session_info() -> dict[str, Any]:
@@ -370,6 +404,27 @@ def create_app(initial_file: Optional[str | Path] = None) -> tuple[FastAPI, Sess
     def ocr_page(doc_id: str, page_num: int) -> dict[str, Any]:
         try:
             return {"ok": True, **engine.ocr_page(doc_id, page_num)}
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/docs/{doc_id}/pages/{page_num}/text-lines")
+    def get_text_lines(doc_id: str, page_num: int) -> dict[str, Any]:
+        try:
+            return {"page": page_num, "lines": engine.get_page_text_lines(doc_id, page_num)}
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/docs/{doc_id}/pages/{page_num}/edit-text")
+    def edit_text(doc_id: str, page_num: int, req: EditTextReq) -> dict[str, Any]:
+        try:
+            return {"ok": True, "doc": engine.edit_text_region(doc_id, page_num, **req.model_dump())}
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/docs/{doc_id}/find-replace")
+    def find_replace(doc_id: str, req: FindReplaceReq) -> dict[str, Any]:
+        try:
+            return {"ok": True, **engine.find_and_replace_text(doc_id, **req.model_dump())}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

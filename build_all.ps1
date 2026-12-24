@@ -123,13 +123,29 @@ if ($Target -in @("all", "briefcast")) {
 }
 
 if ($Target -in @("all", "pdfstudio")) {
-    Build-Tool -Name "pdfstudio" -DisplayName "PDFStudio" `
-        -Entry (Join-Path $Root "tools\pdfstudio\launcher.py") `
-        -ExtraArgs @(
-            "--paths", (Join-Path $Root "tools\pdfstudio\src"),
-            "--add-data", ((Join-Path $Root "tools\pdfstudio\src\pdfstudio\static") + ";pdfstudio\static"),
-            "--collect-all", "rapidocr_onnxruntime"
-        )
+    if ($OneFile) {
+        Build-Tool -Name "pdfstudio" -DisplayName "PDFStudio" `
+            -Entry (Join-Path $Root "tools\pdfstudio\launcher.py") `
+            -ExtraArgs @(
+                "--windowed",
+                "--icon", (Join-Path $Root "tools\pdfstudio\src\pdfstudio\static\favicon.ico"),
+                "--paths", (Join-Path $Root "tools\pdfstudio\src"),
+                "--add-data", ((Join-Path $Root "tools\pdfstudio\src\pdfstudio\static") + ";pdfstudio\static"),
+                "--collect-all", "rapidocr_onnxruntime"
+            )
+    } else {
+        Write-Host "`n=== Derleniyor (Windowless GUI + CLI): pdfstudio.exe + pdfstudio-cli.exe ===" -ForegroundColor Cyan
+        $specPath = Join-Path $Root "tools\pdfstudio\pdfstudio.spec"
+        & $PyInstaller --noconfirm --distpath $DistDir --workpath $BuildDir $specPath
+        if ($LASTEXITCODE -ne 0) {
+            throw "pdfstudio derlenirken hata olustu (exit $LASTEXITCODE)"
+        }
+        $exePath = Join-Path $DistDir "pdfstudio\pdfstudio.exe"
+        $dirBytes = (Get-ChildItem (Join-Path $DistDir "pdfstudio") -Recurse -File | Measure-Object -Property Length -Sum).Sum
+        $sizeMb = [math]::Round($dirBytes / 1MB, 1)
+        New-AppShortcut -ShortcutPath (Join-Path $DistDir "PDFStudio.lnk") -TargetExe $exePath -Description "PDFStudio — Guvenli Kisisel PDF Okuyucu ve Editor"
+        Write-Host "✓ Hazir: $exePath + pdfstudio-cli.exe (klasor toplam $sizeMb MB, SIFIR konsol penceresi!)" -ForegroundColor Green
+    }
 }
 
 Write-Host "`nTum hedef EXE derlemeleri tamamlandi: $DistDir" -ForegroundColor Green

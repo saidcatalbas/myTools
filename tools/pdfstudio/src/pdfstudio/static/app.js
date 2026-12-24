@@ -11,28 +11,28 @@
     tool: "select",
     renderTick: 0,
     searchMatches: [],
+    textLines: [],
+    editingLine: null,
     signatures: [],
     selectedSigDataUrl: null,
     audit: null,
-    // Drawing interaction state
     drawing: false,
     startPt: null,
     currPt: null,
     inkStrokes: [],
-    // Modal prompt callback
     promptCallback: null,
   };
 
   const TOOL_HINTS = {
-    select: "Okuma modu — sayfayı inceleyin veya yakınlaştırın",
-    text: "Metin eklemek istediğiniz noktaya tıklayın",
-    replace: "Değiştirmek istediğiniz metnin üzerine kutu çizin",
+    select: "",
+    "edit-text": "Düzenlemek istediğiniz mevcut metne doğrudan tıklayın",
+    text: "Yeni metin eklemek istediğiniz noktaya tıklayın",
     highlight: "Vurgulamak istediğiniz alanın üzerine sürükleyin",
-    ink: "Sayfa üzerinde serbest çizim yapın",
+    ink: "Sayfa üzerinde serbest kalem çizimi yapın",
     shape: "Şekil çizmek için sürükleyin",
-    note: "Yorum notu bırakmak için tıklayın",
-    redact: "DİKKAT: Seçilen alandaki metin/görsel KALICI olarak yok edilir!",
-    signature: "İmzayı yerleştirmek için sayfa üzerinde sürükleyerek alan çizin",
+    note: "Yapışkan yorum notu bırakmak için tıklayın",
+    redact: "DİKKAT: Seçilen alandaki metin/görsel PDF'ten KALICI olarak yok edilir",
+    signature: "İmzayı yerleştirmek için sayfa üzerinde alan çizin",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -42,7 +42,7 @@
     el.className = "toast " + type;
     el.textContent = String(msg);
     $("toasts").appendChild(el);
-    setTimeout(() => el.remove(), 3800);
+    setTimeout(() => el.remove(), 3600);
   }
 
   async function apiFetch(url, opts = {}) {
@@ -83,7 +83,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Session Boot & Document Tabs
+  // Boot & Document Tabs
   // -------------------------------------------------------------------------
   async function boot() {
     try {
@@ -95,13 +95,9 @@
       renderTabs();
       renderSavedSignatures();
 
-      if (info.initial_doc_id) {
-        await selectDoc(info.initial_doc_id);
-      } else if (state.docs.length) {
-        await selectDoc(state.docs[0].doc_id);
-      } else {
-        updateEmptyState();
-      }
+      if (info.initial_doc_id) await selectDoc(info.initial_doc_id);
+      else if (state.docs.length) await selectDoc(state.docs[0].doc_id);
+      else updateEmptyState();
     } catch (err) {
       toast(err.message, "error");
     }
@@ -113,9 +109,15 @@
     state.docs.forEach((d) => {
       const tab = document.createElement("div");
       tab.className = "doc-tab" + (d.doc_id === state.activeDocId ? " active" : "");
+      if (d.dirty) {
+        const dot = document.createElement("span");
+        dot.className = "tab-dot";
+        dot.title = "Kaydedilmemiş değişiklikler var";
+        tab.appendChild(dot);
+      }
       const title = document.createElement("span");
       title.className = "tab-title";
-      title.textContent = (d.dirty ? "● " : "") + d.name;
+      title.textContent = d.name;
       title.title = d.source_path || d.name;
       const closeBtn = document.createElement("button");
       closeBtn.className = "tab-close";
@@ -139,8 +141,10 @@
     $("viewerShell").classList.toggle("hidden", !hasDoc || locked);
 
     const disableEdit = !hasDoc || locked;
-    ["btnSave", "btnSaveAs", "btnForms", "btnWatermark", "btnCompress", "btnOcrText",
-     "btnSecurity", "btnRotatePage", "btnDupPage", "btnBlankPage", "btnExtractPage", "btnDelPage"
+    [
+      "btnSave", "btnSaveAs", "btnForms", "btnWatermark", "btnCompress", "btnOcrText",
+      "btnSecurity", "btnRotatePage", "btnDupPage", "btnBlankPage", "btnExtractPage",
+      "btnDelPage", "btnReplacePage", "btnReplaceAll"
     ].forEach((id) => { $(id).disabled = disableEdit; });
 
     $("btnUndo").disabled = disableEdit || !state.activeDoc.can_undo;
@@ -154,7 +158,7 @@
     } else {
       $("formsBadge").hidden = true;
       $("secBadge").textContent = "-";
-      $("secBadge").className = "mini-badge";
+      $("secBadge").className = "status-pill";
     }
   }
 
@@ -168,6 +172,7 @@
   }
 
   async function selectDoc(docId) {
+    closeInlineEditor();
     try {
       const res = await apiFetch("/api/docs/" + encodeURIComponent(docId));
       state.activeDocId = docId;
@@ -192,6 +197,7 @@
   }
 
   async function closeDoc(docId) {
+    closeInlineEditor();
     try {
       await apiFetch("/api/docs/" + encodeURIComponent(docId), { method: "DELETE" });
       state.docs = state.docs.filter((d) => d.doc_id !== docId);
@@ -212,6 +218,7 @@
   }
 
   async function refreshAfterMutation(updatedDoc, reloadThumbs = false) {
+    closeInlineEditor();
     upsertDocInfo(updatedDoc);
     if (state.page > updatedDoc.page_count) state.page = Math.max(1, updatedDoc.page_count);
     state.renderTick += 1;
@@ -221,10 +228,11 @@
   }
 
   // -------------------------------------------------------------------------
-  // Page Rendering, Thumbnails, Drag-Reorder & Outline
+  // Page Rendering & Editable Text Line Layer
   // -------------------------------------------------------------------------
   async function loadPage(pno) {
     if (!state.activeDoc || state.activeDoc.locked) return;
+    closeInlineEditor();
     const total = state.activeDoc.page_count;
     const clamped = Math.max(1, Math.min(total, Number(pno) || 1));
     state.page = clamped;
@@ -248,6 +256,122 @@
     document.querySelectorAll(".thumb-item").forEach((el) => {
       el.classList.toggle("active", Number(el.dataset.page) === clamped);
     });
+
+    await loadTextLines();
+  }
+
+  async function loadTextLines() {
+    if (!state.activeDocId || !state.activeDoc || state.activeDoc.locked) return;
+    try {
+      const res = await apiFetch(`/api/docs/${encodeURIComponent(state.activeDocId)}/pages/${state.page}/text-lines`);
+      state.textLines = res.lines || [];
+      renderTextLinesOverlay();
+    } catch (_) {
+      state.textLines = [];
+      $("textLinesLayer").replaceChildren();
+    }
+  }
+
+  function renderTextLinesOverlay() {
+    const layer = $("textLinesLayer");
+    layer.replaceChildren();
+    layer.className = "text-lines-layer";
+    if (state.tool === "edit-text") layer.classList.add("active-edit");
+    else if (state.tool === "select") layer.classList.add("select-dblclick");
+
+    state.textLines.forEach((ln) => {
+      const box = document.createElement("div");
+      box.className = "text-line-box";
+      box.dataset.lineId = String(ln.id);
+      box.style.left = (ln.x0_pct * 100) + "%";
+      box.style.top = (ln.y0_pct * 100) + "%";
+      box.style.width = Math.max(1.2, (ln.x1_pct - ln.x0_pct) * 100) + "%";
+      box.style.height = Math.max(1.2, (ln.y1_pct - ln.y0_pct) * 100) + "%";
+      box.title = state.tool === "edit-text" ? "Düzenlemek için tıklayın" : "Düzenlemek için çift tıklayın";
+
+      box.addEventListener("click", (ev) => {
+        if (state.tool !== "edit-text") return;
+        ev.stopPropagation();
+        openInlineEditor(ln, box);
+      });
+      box.addEventListener("dblclick", (ev) => {
+        if (state.tool !== "select" && state.tool !== "edit-text") return;
+        ev.stopPropagation();
+        if (state.tool === "select") setTool("edit-text");
+        openInlineEditor(ln, box);
+      });
+      layer.appendChild(box);
+    });
+  }
+
+  function openInlineEditor(ln, boxEl) {
+    state.editingLine = ln;
+    document.querySelectorAll(".text-line-box.editing-now").forEach((el) => el.classList.remove("editing-now"));
+    if (boxEl) boxEl.classList.add("editing-now");
+
+    const ed = $("inlineEditor");
+    const stage = $("pageStage");
+    const sw = stage.clientWidth || 700;
+    const sh = stage.clientHeight || 900;
+
+    let leftPx = ln.x0_pct * sw;
+    let topPx = ln.y1_pct * sh + 8;
+    if (leftPx + 390 > sw) leftPx = Math.max(8, sw - 400);
+    if (topPx + 145 > sh) topPx = Math.max(8, ln.y0_pct * sh - 135);
+
+    ed.style.left = Math.round(leftPx) + "px";
+    ed.style.top = Math.round(topPx) + "px";
+    $("ieTextarea").value = ln.text;
+    $("ieSize").value = String(ln.font_size || 12);
+    $("ieColor").value = ln.color || "#111111";
+    $("ieBold").checked = Boolean(ln.bold);
+    $("ieItalic").checked = Boolean(ln.italic);
+    $("ieFamily").value = ln.mono ? "mono" : (ln.serif ? "serif" : "sans");
+
+    ed.classList.remove("hidden");
+    setTimeout(() => {
+      const ta = $("ieTextarea");
+      ta.focus();
+      ta.select();
+    }, 25);
+  }
+
+  function closeInlineEditor() {
+    state.editingLine = null;
+    $("inlineEditor").classList.add("hidden");
+    document.querySelectorAll(".text-line-box.editing-now").forEach((el) => el.classList.remove("editing-now"));
+  }
+
+  async function commitInlineEdit(deleteOnly = false) {
+    const ln = state.editingLine;
+    if (!ln || !state.activeDocId) return;
+    const newText = deleteOnly ? "" : $("ieTextarea").value;
+    const fam = $("ieFamily").value;
+    try {
+      const res = await apiJson(
+        `/api/docs/${encodeURIComponent(state.activeDocId)}/pages/${state.page}/edit-text`,
+        "POST",
+        {
+          x0_pct: ln.x0_pct,
+          y0_pct: ln.y0_pct,
+          x1_pct: ln.x1_pct,
+          y1_pct: ln.y1_pct,
+          origin_x_pct: ln.origin_x_pct,
+          origin_y_pct: ln.origin_y_pct,
+          new_text: newText,
+          font_size: Number($("ieSize").value || ln.font_size || 12),
+          color: $("ieColor").value || ln.color || "#111111",
+          bold: $("ieBold").checked,
+          italic: $("ieItalic").checked,
+          serif: fam === "serif",
+          mono: fam === "mono",
+        }
+      );
+      await refreshAfterMutation(res.doc, false);
+      toast(deleteOnly ? "Metin silindi" : "Metin güncellendi", "success");
+    } catch (err) {
+      toast(err.message, "error");
+    }
   }
 
   function syncOverlaySize() {
@@ -257,8 +381,7 @@
     const h = img.naturalHeight || img.clientHeight || 1;
     canvas.width = w;
     canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, w, h);
+    canvas.getContext("2d").clearRect(0, 0, w, h);
   }
 
   function renderThumbnails() {
@@ -332,8 +455,8 @@
     toc.forEach((item) => {
       const btn = document.createElement("button");
       btn.className = "outline-btn";
-      const indent = Math.max(0, (item.level - 1) * 12);
-      btn.textContent = " ".repeat(Math.min(6, Math.floor(indent / 4))) + item.title + "  (s." + item.page + ")";
+      const prefix = item.level > 1 ? "— ".repeat(Math.min(3, item.level - 1)) : "";
+      btn.textContent = prefix + item.title + "  (s." + item.page + ")";
       btn.addEventListener("click", () => loadPage(item.page));
       host.appendChild(btn);
     });
@@ -342,8 +465,7 @@
   function renderSearchHighlights() {
     const overlay = $("searchOverlay");
     overlay.replaceChildren();
-    const pageHits = state.searchMatches.filter((m) => m.page === state.page);
-    pageHits.forEach((m) => {
+    state.searchMatches.filter((m) => m.page === state.page).forEach((m) => {
       const box = document.createElement("div");
       box.className = "search-box";
       box.style.left = (m.x0_pct * 100) + "%";
@@ -355,28 +477,46 @@
   }
 
   // -------------------------------------------------------------------------
-  // Interactive Canvas Tools
+  // Contextual Tool Switching & Canvas Interaction
   // -------------------------------------------------------------------------
   function setTool(toolName) {
+    closeInlineEditor();
     state.tool = toolName;
     document.querySelectorAll(".tool-btn").forEach((b) => b.classList.toggle("active", b.dataset.tool === toolName));
-    $("activeToolHint").textContent = TOOL_HINTS[toolName] || "";
+
+    // Floating top hint pill
+    const hint = TOOL_HINTS[toolName] || "";
+    $("activeToolHint").textContent = hint;
+    $("toolBanner").classList.toggle("hidden", !hint);
+
+    // Contextual properties pill
+    const showProps = ["text", "highlight", "ink", "shape"].includes(toolName);
+    $("propPill").classList.toggle("hidden", !showProps);
+    $("propFontWrap").classList.toggle("hidden", toolName !== "text");
+    $("propShapeWrap").classList.toggle("hidden", toolName !== "shape");
+    $("propStrokeWrap").classList.toggle("hidden", toolName !== "ink" && toolName !== "shape");
+
+    // Layer interactivity
     const canvas = $("editCanvas");
     canvas.className = "";
-    if (toolName === "text" || toolName === "note") canvas.classList.add("cursor-text");
-    else if (toolName !== "select") canvas.classList.add("cursor-cross");
-
-    if (toolName === "signature" && !state.selectedSigDataUrl) {
-      openModal("sigModal");
+    const usesCanvas = ["text", "highlight", "ink", "shape", "note", "redact", "signature"].includes(toolName);
+    if (usesCanvas) {
+      canvas.classList.add("canvas-interactive");
+      if (toolName === "text" || toolName === "note") canvas.classList.add("cursor-text");
+      else canvas.classList.add("cursor-cross");
     }
+
+    renderTextLinesOverlay();
+    if (toolName === "signature" && !state.selectedSigDataUrl) openModal("sigModal");
   }
 
   function getCanvasNormPt(ev) {
     const canvas = $("editCanvas");
     const rect = canvas.getBoundingClientRect();
-    const x = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
-    const y = Math.max(0, Math.min(1, (ev.clientY - rect.top) / Math.max(1, rect.height)));
-    return { x, y };
+    return {
+      x: Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width))),
+      y: Math.max(0, Math.min(1, (ev.clientY - rect.top) / Math.max(1, rect.height))),
+    };
   }
 
   function redrawPreview() {
@@ -402,14 +542,10 @@
     }
 
     if (!state.startPt || !state.currPt) return;
-    const x0 = state.startPt.x * w;
-    const y0 = state.startPt.y * h;
-    const x1 = state.currPt.x * w;
-    const y1 = state.currPt.y * h;
-    const rx = Math.min(x0, x1);
-    const ry = Math.min(y0, y1);
-    const rw = Math.abs(x1 - x0);
-    const rh = Math.abs(y1 - y0);
+    const x0 = state.startPt.x * w, y0 = state.startPt.y * h;
+    const x1 = state.currPt.x * w, y1 = state.currPt.y * h;
+    const rx = Math.min(x0, x1), ry = Math.min(y0, y1);
+    const rw = Math.abs(x1 - x0), rh = Math.abs(y1 - y0);
 
     if (state.tool === "highlight") {
       ctx.fillStyle = "rgba(253, 224, 71, 0.42)";
@@ -417,12 +553,6 @@
     } else if (state.tool === "redact") {
       ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
       ctx.strokeStyle = "#ef4444";
-      ctx.lineWidth = 2;
-      ctx.fillRect(rx, ry, rw, rh);
-      ctx.strokeRect(rx, ry, rw, rh);
-    } else if (state.tool === "replace") {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-      ctx.strokeStyle = "#6366f1";
       ctx.lineWidth = 2;
       ctx.fillRect(rx, ry, rw, rh);
       ctx.strokeRect(rx, ry, rw, rh);
@@ -454,15 +584,13 @@
   function setupEditCanvas() {
     const canvas = $("editCanvas");
     canvas.addEventListener("pointerdown", (ev) => {
-      if (!state.activeDoc || state.activeDoc.locked || state.tool === "select") return;
+      if (!state.activeDoc || state.activeDoc.locked) return;
       canvas.setPointerCapture(ev.pointerId);
       const pt = getCanvasNormPt(ev);
       state.drawing = true;
       state.startPt = pt;
       state.currPt = pt;
-      if (state.tool === "ink") {
-        state.inkStrokes = [[[pt.x, pt.y]]];
-      }
+      if (state.tool === "ink") state.inkStrokes = [[[pt.x, pt.y]]];
       redrawPreview();
     });
 
@@ -485,12 +613,10 @@
 
       try {
         if (state.tool === "text") {
-          askTextModal("Sayfaya Metin Ekle", "Türkçe karakterler desteklenir. Çok satırlı metin yazabilirsiniz.", "", async (txt) => {
+          askTextModal("Sayfaya Yeni Metin Ekle", "Türkçe karakterler ve çok satırlı metin desteklenir.", "", async (txt) => {
             if (!txt.trim()) return;
             const res = await apiJson(`${base}/text`, "POST", {
-              x_pct: startPt.x,
-              y_pct: startPt.y,
-              text: txt,
+              x_pct: startPt.x, y_pct: startPt.y, text: txt,
               font_size: Number($("optFontSize").value),
               color: $("optColor").value,
               bold: $("optBold").checked,
@@ -499,7 +625,7 @@
             toast("Metin eklendi", "success");
           });
         } else if (state.tool === "note") {
-          askTextModal("Yapışkan Yorum Notu Ekle", "Bu not standart PDF yorumu olarak kaydedilir.", "", async (txt) => {
+          askTextModal("Yapışkan Yorum Notu", "Standart PDF yorumu olarak kaydedilir.", "", async (txt) => {
             if (!txt.trim()) return;
             const res = await apiJson(`${base}/note`, "POST", {
               x_pct: startPt.x, y_pct: startPt.y, note_text: txt, title: "PDFStudio Notu",
@@ -507,29 +633,12 @@
             await refreshAfterMutation(res.doc);
             toast("Yorum notu eklendi", "success");
           });
-        } else if (state.tool === "replace") {
-          const x0 = Math.min(startPt.x, endPt.x);
-          const y0 = Math.min(startPt.y, endPt.y);
-          const w = Math.abs(endPt.x - startPt.x);
-          const h = Math.abs(endPt.y - startPt.y);
-          if (w < 0.01 || h < 0.008) { syncOverlaySize(); return; }
-          askTextModal("Metni Kapat & Değiştir", "Seçili alan temizlenir ve yazdığınız yeni metin üzerine yerleştirilir.", "", async (txt) => {
-            const res = await apiJson(`${base}/text`, "POST", {
-              x_pct: x0, y_pct: y0, width_pct: w, height_pct: h,
-              text: txt || " ",
-              font_size: Number($("optFontSize").value),
-              color: $("optColor").value,
-              bold: $("optBold").checked,
-              bg_whiteout: true,
-            });
-            await refreshAfterMutation(res.doc);
-            toast("Metin güncellendi", "success");
-          });
         } else if (state.tool === "highlight") {
           if (Math.abs(endPt.x - startPt.x) < 0.01) { syncOverlaySize(); return; }
           const res = await apiJson(`${base}/highlight`, "POST", {
             x0_pct: startPt.x, y0_pct: startPt.y, x1_pct: endPt.x, y1_pct: endPt.y,
-            color: "#fde047", opacity: 0.38,
+            color: $("optColor").value === "#1d4ed8" ? "#fde047" : $("optColor").value,
+            opacity: 0.38,
           });
           await refreshAfterMutation(res.doc);
         } else if (state.tool === "shape") {
@@ -555,7 +664,7 @@
           if (Math.abs(endPt.x - startPt.x) < 0.008 || Math.abs(endPt.y - startPt.y) < 0.006) { syncOverlaySize(); return; }
           askTextModal(
             "Kalıcı Sansürleme (Redaksiyon)",
-            "Seçilen alandaki metin ve görseller PDF dosyasından KALICI olarak silinir (kopyalanamaz). İsterseniz üzerine yer tutucu yazı yazabilirsiniz (boş bırakılabilir).",
+            "Seçilen alandaki metin ve pikseller PDF dosyasından KALICI olarak silinir (kopyalanamaz). İsterseniz yer tutucu metin yazabilirsiniz.",
             "",
             async (repText) => {
               const res = await apiJson(`${base}/redact`, "POST", {
@@ -567,11 +676,7 @@
             }
           );
         } else if (state.tool === "signature") {
-          if (!state.selectedSigDataUrl) {
-            openModal("sigModal");
-            syncOverlaySize();
-            return;
-          }
+          if (!state.selectedSigDataUrl) { openModal("sigModal"); syncOverlaySize(); return; }
           const res = await apiJson(`${base}/signature`, "POST", {
             data_url: state.selectedSigDataUrl,
             x0_pct: startPt.x, y0_pct: startPt.y, x1_pct: endPt.x, y1_pct: endPt.y,
@@ -590,7 +695,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Security Audit & Sanitizer
+  // Security Audit & Signature Pad
   // -------------------------------------------------------------------------
   async function refreshSecurityBadge() {
     if (!state.activeDocId || state.activeDoc.locked) return;
@@ -598,9 +703,9 @@
       const audit = await apiFetch(`/api/docs/${encodeURIComponent(state.activeDocId)}/security/audit`);
       state.audit = audit;
       const badge = $("secBadge");
-      const labels = { clean: "Temiz", low: "Düşük", medium: "Orta", high: "Risk!", locked: "Kilitli" };
+      const labels = { clean: "Temiz", low: "Düşük", medium: "Orta", high: "Risk", locked: "Kilitli" };
       badge.textContent = labels[audit.risk_level] || audit.risk_level;
-      badge.className = "mini-badge " + audit.risk_level;
+      badge.className = "status-pill " + audit.risk_level;
     } catch (_) {}
   }
 
@@ -618,7 +723,7 @@
     if (!a.findings || !a.findings.length) {
       const ok = document.createElement("div");
       ok.className = "finding-row sev-info";
-      ok.textContent = "✓ Harika! Bu PDF belgesinde aktif JavaScript, gizli ek veya metadata sızıntısı bulunamadı.";
+      ok.textContent = "Temiz: Bu PDF belgesinde aktif JavaScript, gizli ek veya metadata sızıntısı tespit edilmedi.";
       body.appendChild(ok);
     } else {
       a.findings.forEach((f) => {
@@ -641,9 +746,6 @@
     $("metaKeywords").value = meta.keywords || "";
   }
 
-  // -------------------------------------------------------------------------
-  // Signature Pad
-  // -------------------------------------------------------------------------
   function setupSignaturePad() {
     const pad = $("sigPadCanvas");
     const ctx = pad.getContext("2d");
@@ -683,10 +785,8 @@
         renderSavedSignatures();
         setTool("signature");
         closeModal("sigModal");
-        toast("İmza kaydedildi! PDF üzerinde sürükleyerek yerleştirin.", "success");
-      } catch (err) {
-        toast(err.message, "error");
-      }
+        toast("İmza kaydedildi — sayfa üzerinde alan çizerek yerleştirin.", "success");
+      } catch (err) { toast(err.message, "error"); }
     });
 
     $("sigUploadInput").addEventListener("change", (ev) => {
@@ -695,16 +795,17 @@
       const reader = new FileReader();
       reader.onload = async () => {
         try {
-          const res = await apiJson("/api/signatures", "POST", { name: f.name.replace(/\.[^.]+$/, ""), data_url: String(reader.result) });
+          const res = await apiJson("/api/signatures", "POST", {
+            name: f.name.replace(/\.[^.]+$/, ""),
+            data_url: String(reader.result),
+          });
           state.signatures.push(res.signature);
           state.selectedSigDataUrl = res.signature.data_url;
           renderSavedSignatures();
           setTool("signature");
           closeModal("sigModal");
-          toast("Görsel/damga kaydedildi! PDF üzerinde sürükleyerek yerleştirin.", "success");
-        } catch (err) {
-          toast(err.message, "error");
-        }
+          toast("Görsel kaydedildi — sayfa üzerinde alan çizerek yerleştirin.", "success");
+        } catch (err) { toast(err.message, "error"); }
       };
       reader.readAsDataURL(f);
       ev.target.value = "";
@@ -732,7 +833,7 @@
       const sp = document.createElement("span");
       sp.textContent = sig.name;
       const del = document.createElement("button");
-      del.className = "btn btn-xs btn-danger";
+      del.className = "btn btn-xs btn-danger-ghost";
       del.textContent = "Sil";
       del.addEventListener("click", async (ev) => {
         ev.stopPropagation();
@@ -760,6 +861,22 @@
   // Event Bindings
   // -------------------------------------------------------------------------
   function bindEvents() {
+    // Overflow dropdown menu
+    $("btnMoreMenu").addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      $("moreMenu").classList.toggle("hidden");
+    });
+    document.addEventListener("click", () => $("moreMenu").classList.add("hidden"));
+
+    // Inline editor controls
+    $("btnIeApply").addEventListener("click", () => commitInlineEdit(false));
+    $("btnIeDelete").addEventListener("click", () => commitInlineEdit(true));
+    $("btnIeCancel").addEventListener("click", closeInlineEditor);
+    $("ieTextarea").addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") { ev.preventDefault(); closeInlineEditor(); }
+      else if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); commitInlineEdit(false); }
+    });
+
     // Modal close buttons
     document.querySelectorAll("[data-close]").forEach((btn) => {
       btn.addEventListener("click", () => closeModal(btn.dataset.close));
@@ -774,7 +891,7 @@
       }
     });
 
-    // Rail tabs
+    // Rail tabs & collapse toggle
     document.querySelectorAll(".rail-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".rail-tab").forEach((b) => b.classList.remove("active"));
@@ -783,8 +900,11 @@
         $("rail-" + btn.dataset.rail).classList.add("active");
       });
     });
+    $("btnToggleRail").addEventListener("click", () => {
+      $("workspaceRoot").classList.toggle("rail-collapsed");
+    });
 
-    // Tools
+    // Tool buttons
     document.querySelectorAll(".tool-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         setTool(btn.dataset.tool);
@@ -792,13 +912,17 @@
       });
     });
 
-    // Theme & reading modes
+    // Theme & reading mode switch
     $("btnTheme").addEventListener("click", () => document.body.classList.toggle("light"));
-    $("readModeSelect").addEventListener("change", (ev) => {
-      const stage = $("pageStage");
-      stage.classList.remove("mode-night", "mode-sepia");
-      if (ev.target.value === "night") stage.classList.add("mode-night");
-      else if (ev.target.value === "sepia") stage.classList.add("mode-sepia");
+    $("readModeSwitch").querySelectorAll(".mode-opt").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("readModeSwitch").querySelectorAll(".mode-opt").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const stage = $("pageStage");
+        stage.classList.remove("mode-night", "mode-sepia");
+        if (btn.dataset.mode === "night") stage.classList.add("mode-night");
+        else if (btn.dataset.mode === "sepia") stage.classList.add("mode-sepia");
+      });
     });
 
     // Open / New / Upload / Drag-Drop
@@ -835,7 +959,6 @@
       if (f) { try { await uploadPdfFile(f); } catch (err) { toast(err.message, "error"); } }
       ev.target.value = "";
     });
-
     $("imgToPdfInput").addEventListener("change", async (ev) => {
       const files = Array.from(ev.target.files || []);
       if (!files.length) return;
@@ -851,7 +974,6 @@
       ev.target.value = "";
     });
 
-    // Global drag & drop onto stage
     const stage = $("dropStage");
     stage.addEventListener("dragover", (ev) => {
       if (ev.dataTransfer && ev.dataTransfer.types.includes("Files")) {
@@ -871,7 +993,7 @@
       }
     });
 
-    // Unlock locked PDF
+    // Unlock
     $("btnUnlock").addEventListener("click", async () => {
       try {
         const res = await apiJson(`/api/docs/${encodeURIComponent(state.activeDocId)}/unlock`, "POST", {
@@ -915,7 +1037,7 @@
     $("btnFitWidth").addEventListener("click", () => {
       if (!state.activeDoc || !state.activeDoc.pages.length) return;
       const pInfo = state.activeDoc.pages[state.page - 1];
-      const avail = $("canvasScroll").clientWidth - 64;
+      const avail = $("canvasScroll").clientWidth - 72;
       state.zoom = Math.max(0.5, Math.min(2.8, +(avail / Math.max(200, pInfo.width)).toFixed(2)));
       loadPage(state.page);
     });
@@ -972,7 +1094,7 @@
       } catch (err) { toast(err.message, "error"); }
     });
 
-    // Search
+    // Search & Find-and-Replace
     const doSearch = async () => {
       if (!state.activeDocId) return;
       const q = $("searchInput").value.trim();
@@ -995,10 +1117,33 @@
         await loadPage(state.searchMatches[0].page);
       }
     };
+    const doFindReplace = async (singlePage) => {
+      if (!state.activeDocId) return;
+      const findText = $("searchInput").value;
+      const replaceText = $("replaceInput").value;
+      if (!findText) return toast("Önce aranacak metni girin.", "warning");
+      try {
+        const res = await apiJson(`/api/docs/${encodeURIComponent(state.activeDocId)}/find-replace`, "POST", {
+          find_text: findText,
+          replace_text: replaceText,
+          page_num: singlePage ? state.page : null,
+          case_sensitive: $("chkCaseSensitive").checked,
+        });
+        state.searchMatches = [];
+        if (res.replaced_count > 0) {
+          await refreshAfterMutation(res.doc, !singlePage);
+          toast(`${res.replaced_count} metin değiştirildi (${res.pages_affected} sayfa)`, "success");
+        } else {
+          toast("Eşleşen metin bulunamadı.", "warning");
+        }
+      } catch (err) { toast(err.message, "error"); }
+    };
     $("btnSearch").addEventListener("click", doSearch);
     $("searchInput").addEventListener("keydown", (ev) => { if (ev.key === "Enter") doSearch(); });
+    $("btnReplacePage").addEventListener("click", () => doFindReplace(true));
+    $("btnReplaceAll").addEventListener("click", () => doFindReplace(false));
 
-    // Security modal actions
+    // Security modal
     $("btnSecurity").addEventListener("click", async () => {
       await refreshSecurityBadge();
       renderSecurityModal();
@@ -1086,7 +1231,7 @@
       toast(`${res.updated_fields} form alanı güncellendi!`, "success");
     });
 
-    // Watermark modal
+    // Watermark & Compress & OCR modals
     $("btnWatermark").addEventListener("click", () => openModal("watermarkModal"));
     $("btnApplyWm").addEventListener("click", async () => {
       const res = await apiJson(`/api/docs/${encodeURIComponent(state.activeDocId)}/watermark`, "POST", {
@@ -1101,7 +1246,6 @@
       toast("Filigran / numaralandırma uygulandı!", "success");
     });
 
-    // Compress & PNG zip modal
     $("btnCompress").addEventListener("click", () => openModal("compressModal"));
     $("btnRunCompress").addEventListener("click", async () => {
       const res = await apiJson(`/api/docs/${encodeURIComponent(state.activeDocId)}/compress`, "POST", {
@@ -1123,7 +1267,6 @@
       URL.revokeObjectURL(a.href);
     });
 
-    // Text & OCR modal
     $("btnOcrText").addEventListener("click", async () => {
       openModal("textModal");
       const res = await apiFetch(`/api/docs/${encodeURIComponent(state.activeDocId)}/text?page=${state.page}`);
@@ -1138,7 +1281,7 @@
       $("extractedTextArea").value = res.text || "";
     });
     $("btnRunPageOcr").addEventListener("click", async () => {
-      $("extractedTextArea").value = "Çevrimdışı OCR çalışıyor, lütfen bekleyin...";
+      $("extractedTextArea").value = "Çevrimdışı OCR çalışıyor, lütfen bekleyin…";
       try {
         const res = await apiFetch(`/api/docs/${encodeURIComponent(state.activeDocId)}/pages/${state.page}/ocr`, { method: "POST" });
         $("extractedTextArea").value = res.text || "(Metin tespit edilemedi)";
@@ -1155,7 +1298,10 @@
     // Keyboard shortcuts
     document.addEventListener("keydown", (ev) => {
       if (ev.target && ["INPUT", "TEXTAREA", "SELECT"].includes(ev.target.tagName)) {
-        if (ev.key === "Escape") document.querySelectorAll(".modal-bg:not(.hidden)").forEach((m) => m.classList.add("hidden"));
+        if (ev.key === "Escape") {
+          closeInlineEditor();
+          document.querySelectorAll(".modal-bg:not(.hidden)").forEach((m) => m.classList.add("hidden"));
+        }
         return;
       }
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") {
@@ -1172,6 +1318,7 @@
         $("btnRedo").click();
       } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "f") {
         ev.preventDefault();
+        $("workspaceRoot").classList.remove("rail-collapsed");
         document.querySelector('.rail-tab[data-rail="search"]').click();
         $("searchInput").focus();
       } else if (ev.key === "ArrowRight" || ev.key === "PageDown") {
@@ -1179,6 +1326,7 @@
       } else if (ev.key === "ArrowLeft" || ev.key === "PageUp") {
         if (state.activeDoc) loadPage(state.page - 1);
       } else if (ev.key === "Escape") {
+        closeInlineEditor();
         setTool("select");
       }
     });

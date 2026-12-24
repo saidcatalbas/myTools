@@ -98,12 +98,19 @@ def launch_desktop_app(
         def _health() -> dict[str, Any]:
             return {"status": "ok", "app": title}
 
+    # In PyInstaller --windowed (GUI) EXEs, sys.stdout/sys.stderr are None, which crashes uvicorn's default TTY log formatter
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
     config = uvicorn.Config(
         app,
         host=host,
         port=actual_port,
         log_level="warning",
         access_log=False,
+        log_config=None,
     )
     server = uvicorn.Server(config)
     # Prevent uvicorn from hijacking signals when we manage lifecycle
