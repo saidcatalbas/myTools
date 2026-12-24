@@ -175,7 +175,8 @@ def test_forms_and_signatures(tmp_path: Path) -> None:
         eng.cleanup()
 
 
-def test_web_security_hardening_and_api_flow(tmp_path: Path) -> None:
+def test_web_security_hardening_and_api_flow(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("MYTOOLS_DATA_DIR", str(tmp_path / "appdata"))
     pdf_path = _create_sample_pdf(tmp_path / "web_test.pdf")
     web_app, auth, engine = create_app(initial_file=pdf_path)
     try:
@@ -272,6 +273,15 @@ def test_web_security_hardening_and_api_flow(tmp_path: Path) -> None:
         )
         assert fr_res.status_code == 200 and fr_res.json()["replaced_count"] == 1
         assert "Selam Said!" in client.get(f"/api/docs/{doc_id}/text?page=1", headers=headers).json()["text"]
+
+        # 12. Interactive tour sample PDF + persistent tour-done state
+        sample_res = client.post("/api/docs/sample-tour", headers=headers)
+        assert sample_res.status_code == 200
+        sdoc = sample_res.json()["doc"]
+        assert sdoc["page_count"] == 2 and sdoc["has_forms"] is True and len(sdoc["toc"]) == 2
+        stxt = client.get(f"/api/docs/{sdoc['doc_id']}/text?page=1", headers=headers).json()["text"]
+        assert "Merhaba benim adım Said." in stxt
+        assert client.post("/api/session/tour-done", headers=headers).status_code == 200
     finally:
         engine.cleanup()
 

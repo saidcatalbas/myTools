@@ -16,6 +16,7 @@
     signatures: [],
     selectedSigDataUrl: null,
     audit: null,
+    tourDone: false,
     drawing: false,
     startPt: null,
     currPt: null,
@@ -89,6 +90,7 @@
     try {
       const info = await apiFetch("/api/session/info");
       state.csrf = info.csrf_token;
+      state.tourDone = Boolean(info.tour_done);
       state.docs = info.docs || [];
       state.signatures = info.signatures || [];
       if (state.signatures.length) state.selectedSigDataUrl = state.signatures[0].data_url;
@@ -1297,6 +1299,12 @@
 
     // Keyboard shortcuts
     document.addEventListener("keydown", (ev) => {
+      if (tourState.active) {
+        if (ev.key === "Escape") { ev.preventDefault(); endTour(true); return; }
+        if (ev.key === "ArrowRight" || ev.key === "Enter") { ev.preventDefault(); nextTourStep(); return; }
+        if (ev.key === "ArrowLeft") { ev.preventDefault(); prevTourStep(); return; }
+        return;
+      }
       if (ev.target && ["INPUT", "TEXTAREA", "SELECT"].includes(ev.target.tagName)) {
         if (ev.key === "Escape") {
           closeInlineEditor();
@@ -1332,8 +1340,219 @@
     });
   }
 
+  // -------------------------------------------------------------------------
+  // Interactive Spotlight Walkthrough Tour
+  // -------------------------------------------------------------------------
+  const TOUR_STORAGE_KEY = "pdfstudio_tour_done_v1";
+  const TOUR_STEPS = [
+    {
+      selector: ".brand",
+      title: "PDFStudio'ya Hoş Geldiniz",
+      desc: "Tüm PDF okuma, düzenleme, imzalama ve güvenlik işleriniz tamamen yerel ve çevrimdışı çalışır. Hızlı bir 30 saniyelik turla temel özellikleri tanıyalım.",
+      kbd: "İpucu: Sağ/Sol ok tuşlarıyla gezinebilirsiniz",
+    },
+    {
+      selector: '[data-tool="edit-text"]',
+      title: "Mevcut PDF Metnini Doğrudan Düzenleyin",
+      desc: "Bu aracı seçip (veya Oku modundayken herhangi bir yazıya çift tıklayıp) PDF'teki mevcut yazıyı orijinal boyut, renk ve arka planı bozmadan yerinde değiştirebilirsiniz.",
+      kbd: "Örnek: 'Merhaba benim adım Said.' → 'Merhaba Said ben!'",
+      onEnter: () => setTool("edit-text"),
+    },
+    {
+      selector: ".seg-group",
+      title: "İşaretleme, Çizim, Kalıcı Sansür ve İmza",
+      desc: "Yeni Türkçe metin ekleyin, vurgulayın, kalemle çizin, ok/şekil koyun, dijital imzanızı yerleştirin veya 'Sansürle' ile hassas bilgileri kopyalanamaz biçimde kalıcı yok edin.",
+      kbd: "Geri Al: Ctrl+Z   ·   Yinele: Ctrl+Y",
+      onEnter: () => setTool("select"),
+    },
+    {
+      selector: "#leftRail",
+      title: "Sayfa Yönetimi, İçindekiler ve Bul & Değiştir",
+      desc: "Sayfa önizlemelerini sürükleyip bırakarak sıralayın, döndürün, birleştirin ya da ayırın. 'Bul & Değiştir' sekmesinden tek tıkla tüm belgede metin değiştirebilirsiniz.",
+      kbd: "Bul & Değiştir: Ctrl+F",
+      onEnter: () => {
+        $("workspaceRoot").classList.remove("rail-collapsed");
+        document.querySelector('.rail-tab[data-rail="search"]').click();
+      },
+    },
+    {
+      selector: "#btnForms",
+      title: "Form Doldurma, Filigran, Sıkıştırma ve OCR",
+      desc: "Etkileşimli PDF formlarını doldurup düzleştirin, filigran ve sayfa numarası ekleyin, dosya boyutunu küçültün veya taranmış sayfalardan çevrimdışı OCR ile metin alın.",
+      onEnter: () => {
+        document.querySelector('.rail-tab[data-rail="pages"]').click();
+      },
+    },
+    {
+      selector: "#btnSecurity",
+      title: "Yerleşik PDF Güvenlik Kalkanı",
+      desc: "PDFStudio gömülü PDF JavaScript kodlarını asla çalıştırmaz. Güvenlik panelinden şüpheli betikleri, gizli ekleri ve metadata izlerini tek tıkla temizleyip AES-256 ile şifreleyebilirsiniz.",
+    },
+    {
+      selector: ".floating-dock",
+      title: "Konforlu Okuma Çubuğu",
+      desc: "Sayfalar arasında hızla gezin, yakınlaştırın, genişliğe sığdırın ve uzun okumalarda göz yormayan Sepya veya Gece okuma moduna tek tıkla geçin.",
+      kbd: "Önceki / Sonraki Sayfa: ← / → veya PgUp / PgDn",
+    },
+    {
+      selector: "#btnSave",
+      title: "Atomik ve Güvenli Kayıt — Hazırsınız!",
+      desc: "Değişikliklerinizi Ctrl+S ile güvenle kaydedin (bozulmaya karşı atomik kayıt kullanılır). Artık bu deneme belgesinde 'Merhaba benim adım Said.' yazısına çift tıklayıp hemen deneyebilirsiniz!",
+      kbd: "Kaydet: Ctrl+S   ·   Farklı Kaydet: Ctrl+Shift+S",
+    },
+  ];
+
+  const tourState = { active: false, step: 0 };
+
+  async function startTour(loadSampleIfEmpty = true) {
+    if (loadSampleIfEmpty && !state.activeDoc) {
+      try {
+        const res = await apiFetch("/api/docs/sample-tour", { method: "POST" });
+        upsertDocInfo(res.doc);
+        await selectDoc(res.doc.doc_id);
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    }
+    tourState.active = true;
+    tourState.step = 0;
+    $("tourLayer").classList.remove("hidden");
+    renderTourStep();
+  }
+
+  function endTour(markDone = true) {
+    tourState.active = false;
+    $("tourLayer").classList.add("hidden");
+    $("tourSpotlight").classList.add("hidden");
+    if (markDone) {
+      state.tourDone = true;
+      try { localStorage.setItem(TOUR_STORAGE_KEY, "1"); } catch (_) {}
+      apiFetch("/api/session/tour-done", { method: "POST" }).catch(() => {});
+    }
+  }
+
+  function nextTourStep() {
+    if (tourState.step >= TOUR_STEPS.length - 1) {
+      endTour(true);
+      toast("Tanıtım turu tamamlandı! İstediğiniz zaman üstteki '?' simgesinden tekrar açabilirsiniz.", "success");
+      return;
+    }
+    tourState.step += 1;
+    renderTourStep();
+  }
+
+  function prevTourStep() {
+    if (tourState.step > 0) {
+      tourState.step -= 1;
+      renderTourStep();
+    }
+  }
+
+  function renderTourStep() {
+    const step = TOUR_STEPS[tourState.step];
+    if (!step) return;
+    if (typeof step.onEnter === "function") {
+      try { step.onEnter(); } catch (_) {}
+    }
+
+    $("tourStepBadge").textContent = `Adım ${tourState.step + 1} / ${TOUR_STEPS.length}`;
+    $("tourTitle").textContent = step.title;
+    $("tourDesc").textContent = step.desc;
+
+    const kbd = $("tourKbd");
+    if (step.kbd) {
+      kbd.textContent = step.kbd;
+      kbd.classList.remove("hidden");
+    } else {
+      kbd.classList.add("hidden");
+    }
+
+    $("btnTourPrev").disabled = tourState.step === 0;
+    $("btnTourNext").textContent = tourState.step === TOUR_STEPS.length - 1 ? "Başla" : "İleri";
+
+    const dotsHost = $("tourDots");
+    dotsHost.replaceChildren();
+    TOUR_STEPS.forEach((_, idx) => {
+      const d = document.createElement("span");
+      d.className = "tour-dot" + (idx === tourState.step ? " active" : "");
+      dotsHost.appendChild(d);
+    });
+
+    positionTourTarget(step.selector);
+  }
+
+  function positionTourTarget(selector) {
+    const target = selector ? document.querySelector(selector) : null;
+    const spot = $("tourSpotlight");
+    const backdrop = $("tourBackdrop");
+    const card = $("tourCard");
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const cardW = 350;
+    const cardH = 225;
+
+    let rect = null;
+    if (target) {
+      const r = target.getBoundingClientRect();
+      if (r.width > 4 && r.height > 4) rect = r;
+    }
+
+    if (rect) {
+      const pad = 6;
+      const sx = Math.max(4, rect.left - pad);
+      const sy = Math.max(4, rect.top - pad);
+      const sw = Math.min(vw - sx - 4, rect.width + pad * 2);
+      const sh = Math.min(vh - sy - 4, rect.height + pad * 2);
+      spot.style.left = sx + "px";
+      spot.style.top = sy + "px";
+      spot.style.width = sw + "px";
+      spot.style.height = sh + "px";
+      spot.classList.remove("hidden");
+      backdrop.classList.add("hidden");
+
+      // Smart card placement around spotlight without clipping off screen
+      let cx = sx;
+      let cy = sy + sh + 14;
+      if (cy + cardH > vh - 14) {
+        if (sy - cardH - 14 > 14) cy = sy - cardH - 14;
+        else {
+          cy = Math.max(16, Math.min(vh - cardH - 16, sy + 12));
+          cx = (sx + sw + 16 + cardW < vw) ? (sx + sw + 16) : Math.max(14, sx - cardW - 16);
+        }
+      }
+      cx = Math.max(14, Math.min(vw - cardW - 14, cx));
+      card.style.left = Math.round(cx) + "px";
+      card.style.top = Math.round(cy) + "px";
+    } else {
+      spot.classList.add("hidden");
+      backdrop.classList.remove("hidden");
+      card.style.left = Math.round((vw - cardW) / 2) + "px";
+      card.style.top = Math.round((vh - cardH) / 2) + "px";
+    }
+  }
+
+  function setupTourControls() {
+    $("btnStartTour").addEventListener("click", () => startTour(true));
+    $("btnMenuTour").addEventListener("click", () => startTour(true));
+    $("btnWelcomeTour").addEventListener("click", () => startTour(true));
+    $("btnTourNext").addEventListener("click", nextTourStep);
+    $("btnTourPrev").addEventListener("click", prevTourStep);
+    $("btnTourSkip").addEventListener("click", () => endTour(true));
+    window.addEventListener("resize", () => {
+      if (tourState.active) positionTourTarget(TOUR_STEPS[tourState.step].selector);
+    });
+  }
+
   bindEvents();
   setupEditCanvas();
   setupSignaturePad();
-  boot();
+  setupTourControls();
+  boot().then(() => {
+    // Auto-start walkthrough only on very first launch when user didn't open a specific PDF via Open-With
+    let alreadyDone = state.tourDone;
+    try { if (localStorage.getItem(TOUR_STORAGE_KEY) === "1") alreadyDone = true; } catch (_) {}
+    if (!alreadyDone && !state.activeDoc) {
+      setTimeout(() => startTour(true), 350);
+    }
+  });
 })();

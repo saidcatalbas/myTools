@@ -472,3 +472,50 @@ textarea { width: 100%; resize: vertical; }
 .toast.success { border-left-color: var(--success); }
 .toast.error { border-left-color: var(--danger); }
 .toast.warning { border-left-color: var(--warning); }
+
+/* Interactive Spotlight Walkthrough Tour */
+.btn-tour-cta {
+  background: var(--accent-soft); border-color: rgba(99, 102, 241, 0.42); color: var(--accent-hover);
+}
+.btn-tour-cta:hover { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+
+.tour-layer { position: fixed; inset: 0; z-index: 900; pointer-events: auto; }
+.tour-backdrop {
+  position: fixed; inset: 0; background: rgba(6, 8, 14, 0.56);
+  transition: opacity 0.2s var(--ease);
+}
+.tour-spotlight {
+  position: fixed; z-index: 905; border-radius: 10px; pointer-events: none;
+  border: 2px solid var(--accent-hover);
+  box-shadow: 0 0 0 9999px rgba(6, 8, 14, 0.64), 0 0 0 5px rgba(99, 102, 241, 0.30);
+  transition: all 0.24s var(--ease);
+}
+.tour-card {
+  position: fixed; z-index: 910; width: 350px; max-width: calc(100vw - 28px);
+  background: var(--bg-panel); border: 1px solid var(--border-strong);
+  border-radius: 14px; padding: 16px 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+  transition: left 0.22s var(--ease), top 0.22s var(--ease);
+}
+.tour-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.tour-step-badge {
+  font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-hover); letter-spacing: 0.02em;
+}
+.tour-title { margin: 0 0 6px; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.tour-desc { margin: 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.6; }
+.tour-kbd {
+  margin-top: 10px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 9px; border-radius: 6px; font-family: var(--mono); font-size: 11px;
+  background: var(--bg-surface); border: 1px solid var(--border); color: var(--text);
+}
+.tour-footer {
+  margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.tour-dots { display: flex; align-items: center; gap: 5px; }
+.tour-dot {
+  width: 6px; height: 6px; border-radius: 99px; background: var(--border-strong);
+  transition: all 0.18s var(--ease);
+}
+.tour-dot.active { width: 18px; background: var(--accent); }

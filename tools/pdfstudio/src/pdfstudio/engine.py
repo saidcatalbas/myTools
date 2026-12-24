@@ -217,6 +217,78 @@ class PdfStudioEngine:
             self._sessions[doc_id] = sess
         return self.describe_session(sess)
 
+    def create_tour_sample(self) -> dict[str, Any]:
+        """Generate a clean 2-page Turkish interactive demo PDF for the onboarding tour."""
+        doc = fitz.open()
+        p1 = doc.new_page(width=595, height=842)
+
+        font_reg = _find_unicode_font(bold=False)
+        font_bold = _find_unicode_font(bold=True)
+        fn_reg = "tr_reg" if font_reg else "helv"
+        fn_bold = "tr_bold" if font_bold else "helv"
+        if font_reg:
+            p1.insert_font(fontname=fn_reg, fontfile=font_reg)
+        if font_bold:
+            p1.insert_font(fontname=fn_bold, fontfile=font_bold)
+
+        # Header banner
+        p1.draw_rect(fitz.Rect(42, 42, 553, 128), color=(0.31, 0.27, 0.90), fill=(0.93, 0.94, 1.0), width=1.2)
+        p1.insert_text(fitz.Point(62, 82), "PDFStudio — Etkileşimli Deneme Belgesi", fontsize=19, fontname=fn_bold, color=(0.18, 0.17, 0.56))
+        p1.insert_text(fitz.Point(62, 108), "Bu belge üzerinde tüm düzenleme araçlarını güvenle test edebilirsiniz.", fontsize=11, fontname=fn_reg, color=(0.30, 0.34, 0.48))
+
+        # Section 1: Editable text demo on tinted background
+        p1.insert_text(fitz.Point(48, 168), "1. Doğrudan Metin Düzenleme Denemesi", fontsize=13.5, fontname=fn_bold, color=(0.08, 0.11, 0.20))
+        p1.draw_rect(fitz.Rect(48, 180, 547, 232), color=(0.78, 0.83, 0.94), fill=(0.96, 0.97, 1.0), width=0.8)
+        p1.insert_text(fitz.Point(64, 212), "Merhaba benim adım Said.", fontsize=15, fontname=fn_bold, color=(0.11, 0.20, 0.52))
+        p1.insert_text(fitz.Point(48, 254), "İpucu: Üstten 'Metin Düzenle' aracını seçin (veya yazıya çift tıklayın) ve 'Merhaba Said ben!' yapın.", fontsize=10.5, fontname=fn_reg, color=(0.33, 0.38, 0.48))
+
+        # Section 2: Permanent redaction demo
+        p1.insert_text(fitz.Point(48, 304), "2. Kalıcı Sansürleme (Redaksiyon) Denemesi", fontsize=13.5, fontname=fn_bold, color=(0.08, 0.11, 0.20))
+        p1.draw_rect(fitz.Rect(48, 316, 547, 368), color=(0.95, 0.78, 0.78), fill=(1.0, 0.96, 0.96), width=0.8)
+        p1.insert_text(fitz.Point(64, 348), "ÖRNEK GİZLİ KOD: TR-2026-9876-5432", fontsize=13, fontname=fn_bold, color=(0.72, 0.12, 0.12))
+        p1.insert_text(fitz.Point(48, 388), "İpucu: 'Sansürle' aracıyla üzerini seçin; altındaki metin kopyalanamaz şekilde kalıcı yok edilir.", fontsize=10.5, fontname=fn_reg, color=(0.33, 0.38, 0.48))
+
+        # Section 3: Fillable AcroForm field
+        p1.insert_text(fitz.Point(48, 438), "3. Etkileşimli Form Alanı", fontsize=13.5, fontname=fn_bold, color=(0.08, 0.11, 0.20))
+        p1.insert_text(fitz.Point(48, 468), "Ad Soyad:", fontsize=11.5, fontname=fn_reg, color=(0.15, 0.18, 0.25))
+        w = fitz.Widget()
+        w.field_name = "ad_soyad"
+        w.field_label = "Ad Soyad"
+        w.field_type = fitz.PDF_WIDGET_TYPE_TEXT
+        w.rect = fitz.Rect(120, 452, 380, 478)
+        w.field_value = "S. Said Çatalbaş"
+        p1.add_widget(w)
+
+        # Section 4: Signature area
+        p1.insert_text(fitz.Point(48, 535), "4. Dijital İmza & Damga Alanı", fontsize=13.5, fontname=fn_bold, color=(0.08, 0.11, 0.20))
+        p1.draw_rect(fitz.Rect(48, 550, 320, 645), color=(0.65, 0.70, 0.80), dashes="[4 4]", width=1.0)
+        p1.insert_text(fitz.Point(128, 602), "İmza Alanı", fontsize=11, fontname=fn_reg, color=(0.55, 0.60, 0.70))
+
+        # Footer note
+        p1.insert_text(fitz.Point(48, 795), "PDFStudio — %100 Yerel ve Güvenli Kişisel PDF Editörü", fontsize=9.5, fontname=fn_reg, color=(0.45, 0.50, 0.60))
+
+        # Page 2 for page-organization / reordering / TOC demo
+        p2 = doc.new_page(width=595, height=842)
+        if font_reg:
+            p2.insert_font(fontname=fn_reg, fontfile=font_reg)
+        if font_bold:
+            p2.insert_font(fontname=fn_bold, fontfile=font_bold)
+        p2.insert_text(fitz.Point(48, 86), "Sayfa 2 — Sayfa Yönetimi & Güvenlik", fontsize=17, fontname=fn_bold, color=(0.18, 0.17, 0.56))
+        p2.insert_text(fitz.Point(48, 124), "• Sol paneldeki küçük önizlemeleri sürükleyip bırakarak sayfa sırasını değiştirebilirsiniz.", fontsize=11.5, fontname=fn_reg, color=(0.15, 0.18, 0.25))
+        p2.insert_text(fitz.Point(48, 152), "• Üstteki 'Güvenlik' kalkanından gömülü JavaScript, gizli ek ve metadata denetimi yapabilirsiniz.", fontsize=11.5, fontname=fn_reg, color=(0.15, 0.18, 0.25))
+        p2.insert_text(fitz.Point(48, 180), "• Alttaki yüzen çubuktan Gece / Sepya okuma modlarına anında geçebilirsiniz.", fontsize=11.5, fontname=fn_reg, color=(0.15, 0.18, 0.25))
+
+        doc.set_toc([
+            [1, "1. Etkileşimli Düzenleme (Sayfa 1)", 1],
+            [1, "2. Sayfa Yönetimi & Güvenlik (Sayfa 2)", 2],
+        ])
+
+        doc_id = uuid.uuid4().hex[:12]
+        sess = PdfSession(doc_id=doc_id, doc=doc, display_name="Tanitim_Deneme.pdf", dirty=False)
+        with self._global_lock:
+            self._sessions[doc_id] = sess
+        return self.describe_session(sess)
+
     def create_from_images(self, image_blobs: list[tuple[str, bytes]], title: str = "Gorseller.pdf") -> dict[str, Any]:
         if not image_blobs:
             raise ValueError("En az bir görsel gereklidir.")

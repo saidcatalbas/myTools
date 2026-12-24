@@ -16,6 +16,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFi
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
+from mytools_common.config import load_config, save_config
 from mytools_common.launcher import pick_files_dialog
 from mytools_common.text_utils import safe_filename
 
@@ -295,14 +296,21 @@ def create_app(initial_file: Optional[str | Path] = None) -> tuple[FastAPI, Sess
     @app.get("/api/session/info")
     def session_info() -> dict[str, Any]:
         """Provide per-session CSRF token to the authenticated desktop UI (requires HttpOnly cookie)."""
+        cfg = load_config()
         return {
             "app": "PDFStudio",
             "version": __version__,
             "csrf_token": auth.csrf_token,
             "initial_doc_id": initial_doc_id,
+            "tour_done": bool(cfg.get("pdfstudio_tour_done", False)),
             "docs": engine.list_sessions(),
             "signatures": engine.list_signatures(),
         }
+
+    @app.post("/api/session/tour-done")
+    def mark_tour_done() -> dict[str, Any]:
+        save_config({"pdfstudio_tour_done": True})
+        return {"ok": True, "tour_done": True}
 
     # --- Document Lifecycle ---
     @app.get("/api/docs")
@@ -337,6 +345,10 @@ def create_app(initial_file: Optional[str | Path] = None) -> tuple[FastAPI, Sess
     @app.post("/api/docs/blank")
     def create_blank(req: BlankDocReq) -> dict[str, Any]:
         return {"ok": True, "doc": engine.create_blank(title=req.title, pages=req.pages)}
+
+    @app.post("/api/docs/sample-tour")
+    def create_sample_tour() -> dict[str, Any]:
+        return {"ok": True, "doc": engine.create_tour_sample()}
 
     @app.post("/api/docs/from-images")
     async def create_from_images(files: list[UploadFile] = File(...), title: str = Form(default="Gorseller.pdf")) -> dict[str, Any]:
