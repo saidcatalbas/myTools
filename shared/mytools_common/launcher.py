@@ -72,12 +72,14 @@ def launch_desktop_app(
     width: int = 1380,
     height: int = 880,
     hide_console_on_double_click: bool = True,
+    initial_path: str = "/",
 ) -> None:
     """Start local FastAPI app and open a sleek desktop app window (or browser tab)."""
     from .paths import find_browser_app_binary
 
     actual_port = port or find_free_port(host)
     base_url = f"http://{host}:{actual_port}"
+    launch_url = f"{base_url}{initial_path if initial_path.startswith('/') else '/' + initial_path}"
     health_url = f"{base_url}/api/health"
 
     shutdown_event = threading.Event()
@@ -116,9 +118,9 @@ def launch_desktop_app(
         return
 
     double_clicked = is_launched_by_double_click()
-    if not double_clicked:
-        print(f"\n  {title} çalışıyor: {base_url}")
-        print("  Durdurmak için pencereyi kapatın veya Ctrl+C basın.\n")
+    if (not double_clicked) or (not open_browser):
+        print(f"\n  {title} çalışıyor: {launch_url}", flush=True)
+        print("  Durdurmak için pencereyi kapatın veya Ctrl+C basın.\n", flush=True)
 
     edge_proc: Optional[subprocess.Popen[Any]] = None
     temp_profile: Optional[str] = None
@@ -130,7 +132,7 @@ def launch_desktop_app(
                 temp_profile = tempfile.mkdtemp(prefix="mytools_ui_")
                 cmd = [
                     browser_bin,
-                    f"--app={base_url}",
+                    f"--app={launch_url}",
                     f"--user-data-dir={temp_profile}",
                     f"--window-size={width},{height}",
                     "--no-first-run",
@@ -162,7 +164,7 @@ def launch_desktop_app(
                     while not shutdown_event.is_set() and server_thread.is_alive():
                         time.sleep(0.3)
             else:
-                webbrowser.open(base_url)
+                webbrowser.open(launch_url)
                 while not shutdown_event.is_set() and server_thread.is_alive():
                     time.sleep(0.3)
         else:

@@ -5,7 +5,7 @@
     Derlenen .exe'ler hem cift tikla masaustu arayuzuyle hem de komut satiri (CLI) argumanlariyla calisir.
 #>
 param(
-    [ValidateSet("all", "filecraft", "mindvault", "briefcast")]
+    [ValidateSet("all", "filecraft", "mindvault", "briefcast", "pdfstudio")]
     [string]$Target = "all",
     [switch]$OneFile,
     [switch]$Clean
@@ -119,6 +119,16 @@ if ($Target -in @("all", "briefcast")) {
             "--collect-binaries", "av",
             "--collect-all", "onnxruntime",
             "--hidden-import", "yt_dlp"
+        )
+}
+
+if ($Target -in @("all", "pdfstudio")) {
+    Build-Tool -Name "pdfstudio" -DisplayName "PDFStudio" `
+        -Entry (Join-Path $Root "tools\pdfstudio\launcher.py") `
+        -ExtraArgs @(
+            "--paths", (Join-Path $Root "tools\pdfstudio\src"),
+            "--add-data", ((Join-Path $Root "tools\pdfstudio\src\pdfstudio\static") + ";pdfstudio\static"),
+            "--collect-all", "rapidocr_onnxruntime"
         )
 }
 

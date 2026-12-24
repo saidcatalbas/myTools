@@ -11,6 +11,7 @@ $Targets = @(
     (Join-Path $DistDir "filecraft"),
     (Join-Path $DistDir "mindvault"),
     (Join-Path $DistDir "briefcast"),
+    (Join-Path $DistDir "pdfstudio"),
     $DistDir
 ) | Where-Object { Test-Path $_ }
 

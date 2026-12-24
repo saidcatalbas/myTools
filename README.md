@@ -1,9 +1,10 @@
 # myTools — Kişisel Üretkenlik Araçları Paketi
 
-Tamamen **yerel (offline-first)**, gizlilik odaklı ve reklamsız 3 masaüstü + CLI aracı:
+Tamamen **yerel (offline-first)**, gizlilik odaklı ve reklamsız 4 masaüstü + CLI aracı:
 
 | Araç | EXE / Komut | Ne Yapar? |
 |---|---|---|
+| **PDFStudio** | `pdfstudio.exe` | Güvenli Kişisel PDF Okuyucu & Editör (Okuma, Türkçe Metin/Değiştirme, Vurgula, Kalem, Şekil, Kalıcı Sansürleme, Dijital İmza, Form Doldurma, Sayfa Sıralama, OCR, PDF Tehdit Denetçisi & Temizleyici, Windows *Birlikte Aç*) |
 | **FileCraft** | `filecraft.exe` | Hepsi Bir Arada Dosya İşleyici (PDF, Görsel, OCR, Video/Ses, Veri, Arşiv, Klasör/Kopya Avcısı, AES-256, Reçeteler) |
 | **MindVault** | `mindvault.exe` | Kişisel Bilgi Arşivi (Notlar, Web Clipper, PDF/DOCX/Klasör İndeksleyici, FTS5 + Anlamsal Arama, Bilgi Grafiği, RAG Soru-Cevap) |
 | **BriefCast** | `briefcast.exe` | Ses / Video / Toplantı Özetleyici (Yerel Whisper, YouTube & Mikrofon Kaydı, Ollama/API/Çevrimdışı Özet, MindVault Entegrasyonu) |
@@ -81,6 +82,27 @@ briefcast summarize toplanti.mp4 --template meeting --save-to-vault -o ozet.md
 briefcast youtube "https://www.youtube.com/watch?v=..." --template video --save-to-vault
 briefcast providers
 briefcast history
+```
+
+---
+
+## 4. PDFStudio (`pdfstudio.exe`)
+
+Günlük tüm PDF okuma, düzenleme, imzalama ve güvenlik ihtiyaçları için sıfırdan sertleştirilmiş kişisel PDF editörü:
+
+- **Okuma & Gezinme:** Yüksek DPI render, Normal / Sepya / Gece Okuma modları, canlı sayfa önizlemeleri, İçindekiler (Outline) ağacı, tam metin arama (sayfa üzerinde sarı vurgulama), çoklu sekme ve **Windows "Birlikte Aç" / sürükle-bırak (`pdfstudio dosya.pdf`)** desteği.
+- **Doğrudan Sayfa Üzerinde Düzenleme:** Türkçe Unicode fontlarla metin ekleme, mevcut metni kapatıp değiştirme, vurgulama, serbest kalem çizimi, şekiller (dikdörtgen, ok, çizgi, elips), yapışkan yorum notları, **gerçek kalıcı sansürleme (redaksiyon)**, çizilebilir/kayıtlı dijital imza & damga, 25 adımlı Geri Al/Yinele (`Ctrl+Z`/`Ctrl+Y`).
+- **Formlar & Sayfa Yönetimi:** Doldurulabilir AcroForm algılama/doldurma/düzleştirme; sürükle-bırak sayfa sıralama, döndürme, çoğaltma, boş sayfa ekleme, başka PDF ile birleştirme, sayfa ayırma, filigran/üst-alt bilgi/sayfa no, sıkıştırma ve çevrimdışı OCR.
+- **Güvenlik Mimarisi:** PDF JavaScript motoru barındırmaz (JS exploit koruması); tek kullanımlık oturum anahtarı + `HttpOnly; SameSite=Strict` çerez + `X-PDFStudio-CSRF` + localhost `Host`/Same-Origin doğrulama + katı `script-src 'self'` CSP; atomik dosya kaydı; yerleşik **PDF Güvenlik Denetçisi & Temizleyici** ve AES-256 şifreleme.
+
+### Örnek CLI Komutları
+```powershell
+pdfstudio rapor.pdf                                    # Doğrudan editörde açar
+pdfstudio audit supheli.pdf                            # JS, otomatik eylem, ek ve metadata tarar
+pdfstudio sanitize supheli.pdf -o temiz.pdf --strip-links
+pdfstudio redact sozlesme.pdf -q "12345678901" -o sansurlu.pdf
+pdfstudio protect gizli.pdf -o sifreli.pdf -p "GucluParola"
+pdfstudio compress buyuk.pdf -o kucuk.pdf --level max
 ```
 
 ---

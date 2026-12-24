@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDFStudio — Güvenli PDF Okuyucu ve Editör</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app-root">
+  <!-- TOP DOCUMENT TABS & BRAND -->
+  <header class="titlebar">
+    <div class="brand">
+      <div class="brand-badge">PDF</div>
+      <div>
+        <strong>PDFStudio</strong>
+        <span class="sub">Güvenli Yerel Okuyucu &amp; Editör</span>
+      </div>
+    </div>
+    <div class="doc-tabs" id="docTabs"></div>
+    <div class="title-actions">
+      <button class="btn btn-sm" id="btnOpenDialog" title="PDF Aç (Ctrl+O)">📂 Aç</button>
+      <label class="btn btn-sm file-btn" title="Dosya Seç veya Sürükle">⬆️ Yükle<input id="fileUploadInput" type="file" accept=".pdf" hidden></label>
+      <button class="btn btn-sm" id="btnNewBlank" title="Boş A4 PDF Oluştur">📄 Yeni</button>
+      <label class="btn btn-sm file-btn" title="Görsellerden PDF Oluştur">🖼️ Görsel→PDF<input id="imgToPdfInput" type="file" accept="image/*" multiple hidden></label>
+      <span class="sep"></span>
+      <button class="btn btn-sm btn-primary" id="btnSave" title="Kaydet (Ctrl+S)" disabled>💾 Kaydet</button>
+      <button class="btn btn-sm" id="btnSaveAs" title="Farklı Kaydet (Ctrl+Shift+S)" disabled>📥 Farklı Kaydet</button>
+      <span class="sep"></span>
+      <button class="btn btn-sm" id="btnTheme" title="Arayüz Teması">🌓</button>
+    </div>
+  </header>
+
+  <!-- RIBBON TOOLBAR -->
+  <nav class="ribbon">
+    <div class="tool-group">
+      <button class="tool-btn active" data-tool="select" title="Gezinme / Okuma Modu">👆 Oku</button>
+      <button class="tool-btn" data-tool="text" title="Tıklanan yere Türkçe metin ekle">T Metin</button>
+      <button class="tool-btn" data-tool="replace" title="Mevcut metni kapatıp yenisini yaz">✎ Değiştir</button>
+      <button class="tool-btn" data-tool="highlight" title="Metin vurgula">🖍️ Vurgula</button>
+      <button class="tool-btn" data-tool="ink" title="Serbest kalem çizimi">✏️ Kalem</button>
+      <button class="tool-btn" data-tool="shape" title="Dikdörtgen / Elips / Çizgi / Ok">▢ Şekil</button>
+      <button class="tool-btn" data-tool="note" title="Yapışkan yorum notu ekle">💬 Not</button>
+      <button class="tool-btn danger-tool" data-tool="redact" title="Kalıcı Sansürleme (altındaki metin geri alınamaz şekilde yok edilir!)">⬛ Sansürle</button>
+      <button class="tool-btn" data-tool="signature" title="İmza veya görsel yerleştir">✒️ İmza</button>
+    </div>
+
+    <div class="tool-group options-group">
+      <input type="color" id="optColor" value="#1d4ed8" title="Renk">
+      <select id="optFontSize" title="Yazı Boyutu">
+        <option value="10">10 pt</option>
+        <option value="12">12 pt</option>
+        <option value="14" selected>14 pt</option>
+        <option value="18">18 pt</option>
+        <option value="24">24 pt</option>
+        <option value="32">32 pt</option>
+      </select>
+      <select id="optShape" title="Şekil Türü">
+        <option value="rect">Dikdörtgen</option>
+        <option value="arrow">Ok</option>
+        <option value="line">Çizgi</option>
+        <option value="ellipse">Elips</option>
+      </select>
+      <select id="optStroke" title="Çizgi Kalınlığı">
+        <option value="1.5">İnce</option>
+        <option value="2.5" selected>Orta</option>
+        <option value="4.5">Kalın</option>
+      </select>
+      <label class="inline-check"><input type="checkbox" id="optBold"> Kalın</label>
+    </div>
+
+    <div class="tool-group">
+      <button class="btn btn-sm" id="btnUndo" title="Geri Al (Ctrl+Z)" disabled>↩️</button>
+      <button class="btn btn-sm" id="btnRedo" title="Yinele (Ctrl+Y)" disabled>↪️</button>
+      <span class="sep"></span>
+      <button class="btn btn-sm" id="btnForms" disabled>📋 Formlar <span class="mini-badge" id="formsBadge" hidden>0</span></button>
+      <button class="btn btn-sm" id="btnWatermark" disabled>💧 Filigran</button>
+      <button class="btn btn-sm" id="btnCompress" disabled>🗜️ Sıkıştır</button>
+      <button class="btn btn-sm" id="btnOcrText" disabled>🔍 Metin / OCR</button>
+      <button class="btn btn-sm" id="btnSecurity" disabled>🛡️ Güvenlik <span class="mini-badge" id="secBadge">-</span></button>
+    </div>
+  </nav>
+
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <div class="workspace">
+    <!-- LEFT SIDEBAR: Thumbnails / Outline / Search -->
+    <aside class="left-rail">
+      <div class="rail-tabs">
+        <button class="rail-tab active" data-rail="pages">Sayfalar</button>
+        <button class="rail-tab" data-rail="outline">İçindekiler</button>
+        <button class="rail-tab" data-rail="search">Ara</button>
+      </div>
+
+      <div class="rail-pane active" id="rail-pages">
+        <div class="page-actions-bar">
+          <button class="btn btn-xs" id="btnRotatePage" title="Sayfayı 90° Döndür" disabled>↻ Döndür</button>
+          <button class="btn btn-xs" id="btnDupPage" title="Sayfayı Çoğalt" disabled>⧉ Çoğalt</button>
+          <button class="btn btn-xs" id="btnBlankPage" title="Boş Sayfa Ekle" disabled>＋ Boş</button>
+          <label class="btn btn-xs file-btn" title="Başka PDF Ekle (Birleştir)">📎 Ekle<input id="mergePdfInput" type="file" accept=".pdf" hidden></label>
+          <button class="btn btn-xs" id="btnExtractPage" title="Bu Sayfayı Ayrı PDF İndir" disabled>✂️ Ayır</button>
+          <button class="btn btn-xs btn-danger" id="btnDelPage" title="Sayfayı Sil" disabled>🗑️</button>
+        </div>
+        <div class="hint-line">Sürükle-bırak ile sayfa sırasını değiştirin</div>
+        <div class="thumb-list" id="thumbList"></div>
+      </div>
+
+      <div class="rail-pane" id="rail-outline">
+        <div class="outline-list" id="outlineList"></div>
+      </div>
+
+      <div class="rail-pane" id="rail-search">
+        <div class="search-bar">
+          <input id="searchInput" type="text" placeholder="PDF içinde ara (Ctrl+F)...">
+          <button class="btn btn-sm btn-primary" id="btnSearch">Ara</button>
+        </div>
+        <div id="searchStatus" class="hint-line"></div>
+        <div class="search-results" id="searchResults"></div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: PDF READER & INTERACTIVE CANVAS -->
+    <main class="stage-wrap" id="dropStage">
+      <!-- Empty Welcome State -->
+      <div class="welcome" id="welcomeScreen">
+        <div class="welcome-card">
+          <div class="welcome-icon">🛡️📄</div>
+          <h2>PDFStudio — Güvenli Kişisel PDF Editörü</h2>
+          <p>Okuma, metin ekleme/değiştirme, vurgulama, serbest çizim, kalıcı sansürleme (redaksiyon), dijital imza, form doldurma, sayfa sıralama, OCR ve güvenlik temizliği — tamamı %100 çevrimdışı ve yerel.</p>
+          <div class="welcome-btns">
+            <button class="btn btn-primary" id="btnWelcomeOpen">📂 Bilgisayardan PDF Aç</button>
+            <button class="btn" id="btnWelcomeNew">📄 Boş PDF Oluştur</button>
+          </div>
+          <div class="security-pills">
+            <span>✓ PDF JavaScript Çalıştırmaz</span>
+            <span>✓ Tek Kullanımlık Oturum + CSRF Koruması</span>
+            <span>✓ Atomik Kayıt (Bozulma Korumalı)</span>
+            <span>✓ Gerçek Kalıcı Sansürleme</span>
+          </div>
+          <p class="drop-tip">Veya herhangi bir PDF dosyasını doğrudan bu pencereye sürükleyip bırakın.</p>
+        </div>
+      </div>
+
+      <!-- Locked PDF Prompt -->
+      <div class="welcome hidden" id="lockedScreen">
+        <div class="welcome-card">
+          <div class="welcome-icon">🔒</div>
+          <h2>Bu PDF Parola ile Korunuyor</h2>
+          <p id="lockedDocName"></p>
+          <div class="row-center">
+            <input id="unlockPassInput" type="password" placeholder="PDF parolasını girin...">
+            <button class="btn btn-primary" id="btnUnlock">Kilidi Aç</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active PDF Viewport -->
+      <div class="viewer-shell hidden" id="viewerShell">
+        <div class="viewer-bar">
+          <div class="row">
+            <button class="btn btn-xs" id="btnPrevPage">◀</button>
+            <input id="pageJumpInput" type="number" min="1" value="1" class="page-input">
+            <span id="pageTotalLabel">/ 1</span>
+            <button class="btn btn-xs" id="btnNextPage">▶</button>
+          </div>
+          <div class="row">
+            <button class="btn btn-xs" id="btnZoomOut">−</button>
+            <span id="zoomLabel" class="zoom-label">130%</span>
+            <button class="btn btn-xs" id="btnZoomIn">＋</button>
+            <button class="btn btn-xs" id="btnFitWidth">Genişliğe Sığdır</button>
+          </div>
+          <div class="row">
+            <select id="readModeSelect" title="Okuma Modu" class="compact-select">
+              <option value="normal">☀️ Normal Kağıt</option>
+              <option value="sepia">📜 Sepya Okuma</option>
+              <option value="night">🌙 Gece Okuma</option>
+            </select>
+            <span id="activeToolHint" class="tool-hint">Okuma modu</span>
+          </div>
+        </div>
+
+        <div class="canvas-scroll" id="canvasScroll">
+          <div class="page-stage" id="pageStage">
+            <img id="pageImage" alt="PDF Sayfası" draggable="false">
+            <div class="search-overlay" id="searchOverlay"></div>
+            <canvas id="editCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- MODALS -->
+<!-- 1. Security Inspector & Sanitizer Modal -->
+<div class="modal-bg hidden" id="securityModal">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <h3>🛡️ PDF Güvenlik Denetçisi &amp; Temizleyici</h3>
+      <button class="btn btn-xs" data-close="securityModal">✕</button>
+    </div>
+    <div id="secAuditBody"></div>
+    <hr class="divider">
+    <div class="grid-2">
+      <div class="box">
+        <h4>🧹 Aktif İçerik &amp; Metadata Temizle</h4>
+        <p class="muted">Gömülü JavaScript, otomatik eylemler, gizli ekler ve tüm metadata/XMP izlerini belgeden kalıcı olarak siler.</p>
+        <label class="inline-check"><input type="checkbox" id="chkStripLinks"> Harici URL bağlantılarını da kaldır</label>
+        <div class="mt-10"><button class="btn btn-primary btn-sm" id="btnRunSanitize">Belgeyi Güvenle Temizle</button></div>
+      </div>
+      <div class="box">
+        <h4>🔐 AES-256 Parola ile Şifrele &amp; Kaydet</h4>
+        <p class="muted">Belgeyi güçlü AES-256 şifreleme ile yeni bir dosyaya kaydedin.</p>
+        <input id="protectPassInput" type="password" placeholder="Yeni güçlü parola">
+        <div class="mt-10"><button class="btn btn-primary btn-sm" id="btnProtectSave">AES-256 Şifreli Farklı Kaydet</button></div>
+      </div>
+    </div>
+    <hr class="divider">
+    <div class="box">
+      <h4>🏷️ Belge Metadata Düzenle</h4>
+      <div class="grid-2 mt-8">
+        <input id="metaTitle" type="text" placeholder="Başlık">
+        <input id="metaAuthor" type="text" placeholder="Yazar">
+        <input id="metaSubject" type="text" placeholder="Konu">
+        <input id="metaKeywords" type="text" placeholder="Anahtar Kelimeler">
+      </div>
+      <div class="mt-10"><button class="btn btn-sm" id="btnSaveMeta">Metadata Güncelle</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Signature Pad & Image Stamp Modal -->
+<div class="modal-bg hidden" id="sigModal">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <h3>✒️ Dijital İmza &amp; Görsel Damga</h3>
+      <button class="btn btn-xs" data-close="sigModal">✕</button>
+    </div>
+    <div class="grid-2">
+      <div class="box">
+        <h4>İmzanızı Çizin</h4>
+        <canvas id="sigPadCanvas" width="380" height="150" class="sig-pad"></canvas>
+        <div class="row mt-8">
+          <input id="sigNameInput" type="text" placeholder="İmza adı (ör. Resmi İmzam)" class="flex-1">
+          <button class="btn btn-xs" id="btnClearSig">Temizle</button>
+          <button class="btn btn-xs btn-primary" id="btnSaveSig">Kaydet &amp; Kullan</button>
+        </div>
+        <div class="mt-10">
+          <label class="btn btn-xs file-btn">🖼️ Veya PNG/JPG İmza/Damga Yükle<input id="sigUploadInput" type="file" accept="image/*" hidden></label>
+        </div>
+      </div>
+      <div class="box">
+        <h4>Kayıtlı İmzalarınız</h4>
+        <p class="muted">Bir imzayı seçin, ardından PDF sayfasında yerleştirmek istediğiniz alana sürükleyerek çizin.</p>
+        <div id="savedSigsList" class="sig-grid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. AcroForm Filler Modal -->
+<div class="modal-bg hidden" id="formsModal">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <h3>📋 Etkileşimli PDF Form Alanları</h3>
+      <button class="btn btn-xs" data-close="formsModal">✕</button>
+    </div>
+    <div id="formsFieldsContainer"></div>
+    <div class="row mt-12 between">
+      <label class="inline-check"><input type="checkbox" id="chkFlattenForms"> Formu düzleştir (değerleri değiştirilemez hale getir)</label>
+      <button class="btn btn-primary btn-sm" id="btnApplyForms">Form Değerlerini Uygula</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4. Watermark / Header / Footer / Page Numbers Modal -->
+<div class="modal-bg hidden" id="watermarkModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>💧 Filigran, Üst/Alt Bilgi &amp; Sayfa Numarası</h3>
+      <button class="btn btn-xs" data-close="watermarkModal">✕</button>
+    </div>
+    <div class="stack">
+      <div><label class="lbl">Çapraz Filigran Metni</label><input id="wmText" type="text" placeholder="Ör: GİZLİ / ONAYLANDI"></div>
+      <div><label class="lbl">Şeffaflık (0.05 – 0.85)</label><input id="wmOpacity" type="number" step="0.05" min="0.05" max="0.85" value="0.20"></div>
+      <div><label class="lbl">Üst Bilgi (Header)</label><input id="wmHeader" type="text" placeholder="İsteğe bağlı"></div>
+      <div><label class="lbl">Alt Bilgi (Footer)</label><input id="wmFooter" type="text" placeholder="İsteğe bağlı"></div>
+      <label class="inline-check"><input type="checkbox" id="wmPageNums" checked> Sayfa numaraları ekle (1 / N)</label>
+      <div class="row end"><button class="btn btn-primary btn-sm" id="btnApplyWm">Uygula</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. Compress & Export Images Modal -->
+<div class="modal-bg hidden" id="compressModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🗜️ Sıkıştırma &amp; Dışa Aktarma</h3>
+      <button class="btn btn-xs" data-close="compressModal">✕</button>
+    </div>
+    <div class="stack">
+      <div>
+        <label class="lbl">Sıkıştırma Seviyesi</label>
+        <select id="compLevel">
+          <option value="low">Düşük (Yüksek Görsel Kalitesi)</option>
+          <option value="balanced" selected>Dengeli (Önerilen)</option>
+          <option value="max">Maksimum Küçültme</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-sm" id="btnRunCompress">PDF'i Sıkıştır</button>
+      <hr class="divider">
+      <div class="row between">
+        <span class="muted">Tüm sayfaları yüksek kaliteli PNG paketi olarak indir:</span>
+        <button class="btn btn-sm" id="btnExportPngZip">🖼️ PNG (ZIP) İndir</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6. Text Extraction & Offline OCR Modal -->
+<div class="modal-bg hidden" id="textModal">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <h3>🔍 Sayfa Metni &amp; Çevrimdışı OCR</h3>
+      <button class="btn btn-xs" data-close="textModal">✕</button>
+    </div>
+    <div class="row mb-10">
+      <button class="btn btn-sm" id="btnTextCurrent">Bu Sayfanın Metni</button>
+      <button class="btn btn-sm" id="btnTextAll">Tüm Belgenin Metni</button>
+      <button class="btn btn-sm btn-primary" id="btnRunPageOcr">🔎 Bu Sayfada Çevrimdışı OCR Çalıştır</button>
+      <button class="btn btn-sm" id="btnCopyExtracted">📋 Kopyala</button>
+    </div>
+    <textarea id="extractedTextArea" class="text-out" readonly></textarea>
+  </div>
+</div>
+
+<!-- 7. Text / Note / Redact Inline Prompt Modal (cleaner than window.prompt) -->
+<div class="modal-bg hidden" id="inputModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="inputModalTitle">Metin Girin</h3>
+      <button class="btn btn-xs" data-close="inputModal">✕</button>
+    </div>
+    <p id="inputModalHint" class="muted"></p>
+    <textarea id="inputModalValue" rows="4" placeholder="Metninizi yazın (Türkçe karakter tam destekli)..."></textarea>
+    <div class="row mt-12 end">
+      <button class="btn btn-sm" data-close="inputModal">İptal</button>
+      <button class="btn btn-primary btn-sm" id="btnInputModalOk">Uygula</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

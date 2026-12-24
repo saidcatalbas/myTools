@@ -14,10 +14,11 @@ authors = [{ name = "Said Catalbas" }]
 filecraft = "filecraft.cli:main"
 mindvault = "mindvault.cli:main"
 briefcast = "briefcast.cli:main"
+pdfstudio = "pdfstudio.cli:main"
 
 [tool.setuptools.packages.find]
-where = ["shared", "tools/filecraft/src", "tools/mindvault/src", "tools/briefcast/src"]
+where = ["shared", "tools/filecraft/src", "tools/mindvault/src", "tools/briefcast/src", "tools/pdfstudio/src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["shared", "tools/filecraft/src", "tools/mindvault/src", "tools/briefcast/src"]
+pythonpath = ["shared", "tools/filecraft/src", "tools/mindvault/src", "tools/briefcast/src", "tools/pdfstudio/src"]
