@@ -41,6 +41,7 @@ from .archive_ops import (
 from .data_ops import convert_data_file
 from .doc_editor import TEXT_EDITABLE_EXTS, TextDocumentManager
 from .engine import SscDocEngine
+from .fonts import get_font_registry
 from .image_ops import generate_favicon_pack, image_collage, image_info, image_process
 from .media_ops import extract_or_convert_audio, media_probe, media_trim, video_convert_compress, video_to_gif
 from .ocr_ops import run_ocr
@@ -139,6 +140,8 @@ class AddTextReq(BaseModel):
     font_size: float = 14.0
     color: str = "#111111"
     bold: bool = False
+    italic: bool = False
+    font_family: Optional[str] = None
     bg_whiteout: bool = False
     width_pct: float = 0.0
     height_pct: float = 0.0
@@ -156,6 +159,10 @@ class EditTextReq(BaseModel):
     italic: bool = False
     serif: bool = False
     mono: bool = False
+    font_family: Optional[str] = None
+    pdf_font_name: str = ""
+    original_bold: Optional[bool] = None
+    original_italic: Optional[bool] = None
     origin_x_pct: Optional[float] = None
     origin_y_pct: Optional[float] = None
 
@@ -441,9 +448,14 @@ def create_app(initial_file: Optional[str | Path] = None) -> tuple[FastAPI, Sess
             "tour_done": bool(cfg.get("sscdoctool_tour_done", False)),
             "ffmpeg": bool(find_ffmpeg()),
             "recipes": RECIPES,
+            "system_fonts": get_font_registry().list_families(),
             "docs": pdf_docs + text_docs,
             "signatures": engine.list_signatures(),
         }
+
+    @app.get("/api/fonts")
+    def list_system_fonts() -> dict[str, Any]:
+        return {"fonts": get_font_registry().list_families()}
 
     @app.post("/api/session/tour-done")
     def mark_tour_done() -> dict[str, Any]:
@@ -652,6 +664,10 @@ def create_app(initial_file: Optional[str | Path] = None) -> tuple[FastAPI, Sess
     @app.get("/api/docs/{doc_id}/pages/{page_num}/text-lines")
     def get_text_lines(doc_id: str, page_num: int) -> dict[str, Any]:
         return {"page": page_num, "lines": engine.get_page_text_lines(doc_id, page_num)}
+
+    @app.get("/api/docs/{doc_id}/fonts")
+    def get_doc_fonts(doc_id: str) -> dict[str, Any]:
+        return {"fonts": engine.get_doc_fonts(doc_id)}
 
     @app.post("/api/docs/{doc_id}/pages/{page_num}/edit-text")
     def edit_text(doc_id: str, page_num: int, req: EditTextReq) -> dict[str, Any]:

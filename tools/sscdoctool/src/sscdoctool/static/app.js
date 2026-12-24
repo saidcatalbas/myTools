@@ -15,6 +15,7 @@
     textLines: [],
     editingLine: null,
     signatures: [],
+    systemFonts: [],
     selectedSigDataUrl: null,
     audit: null,
     tourDone: false,
@@ -153,7 +154,9 @@
       state.tourDone = Boolean(info.tour_done);
       state.docs = info.docs || [];
       state.signatures = info.signatures || [];
+      state.systemFonts = info.system_fonts || [];
       if (state.signatures.length) state.selectedSigDataUrl = state.signatures[0].data_url;
+      populateFontSelect($("optFontFamily"), { includeAuto: false, defaultLabel: "Varsayılan (Segoe UI)" });
 
       startLifecycleHeartbeat();
       if (window.sscWorkbenchInit) window.sscWorkbenchInit(info);
@@ -429,6 +432,50 @@
     });
   }
 
+  function populateFontSelect(selectEl, opts = {}) {
+    if (!selectEl) return;
+    selectEl.replaceChildren();
+    if (opts.includeAuto) {
+      const autoOpt = document.createElement("option");
+      autoOpt.value = "auto";
+      autoOpt.textContent = opts.autoLabel || "Otomatik (PDF Fontu)";
+      selectEl.appendChild(autoOpt);
+    } else if (opts.defaultLabel) {
+      const defOpt = document.createElement("option");
+      defOpt.value = "";
+      defOpt.textContent = opts.defaultLabel;
+      selectEl.appendChild(defOpt);
+    }
+    const fonts = state.systemFonts || [];
+    const popular = fonts.filter((f) => f.popular);
+    const others = fonts.filter((f) => !f.popular);
+    const addGroup = (label, list) => {
+      if (!list.length) return;
+      const grp = document.createElement("optgroup");
+      grp.label = label;
+      list.forEach((f) => {
+        const opt = document.createElement("option");
+        opt.value = f.family;
+        opt.textContent = f.turkish ? f.family : `${f.family} (Sınırlı TR)`;
+        grp.appendChild(opt);
+      });
+      selectEl.appendChild(grp);
+    };
+    addGroup(`Yaygın Türkçe Fontlar (${popular.length})`, popular);
+    addGroup(`Sistemdeki Diğer Fontlar (${others.length})`, others);
+  }
+
+  function updateInlinePreviewStyle() {
+    const ta = $("ieTextarea");
+    const ln = state.editingLine;
+    if (!ta || !ln) return;
+    const sel = $("ieFamily").value;
+    const fam = sel === "auto" ? (ln.matched_family || ln.font_display || "Segoe UI") : sel;
+    ta.style.fontFamily = `"${fam.replace(/"/g, "")}", "Segoe UI", sans-serif`;
+    ta.style.fontWeight = $("ieBold").checked ? "700" : "400";
+    ta.style.fontStyle = $("ieItalic").checked ? "italic" : "normal";
+  }
+
   function openInlineEditor(ln, boxEl) {
     state.editingLine = ln;
     document.querySelectorAll(".text-line-box.editing-now").forEach((el) => el.classList.remove("editing-now"));
@@ -438,8 +485,8 @@
     const sw = stage.clientWidth || 700, sh = stage.clientHeight || 900;
     let leftPx = ln.x0_pct * sw;
     let topPx = ln.y1_pct * sh + 8;
-    if (leftPx + 390 > sw) leftPx = Math.max(8, sw - 400);
-    if (topPx + 145 > sh) topPx = Math.max(8, ln.y0_pct * sh - 135);
+    if (leftPx + 450 > sw) leftPx = Math.max(8, sw - 460);
+    if (topPx + 155 > sh) topPx = Math.max(8, ln.y0_pct * sh - 145);
     ed.style.left = Math.round(leftPx) + "px";
     ed.style.top = Math.round(topPx) + "px";
     $("ieTextarea").value = ln.text;
@@ -447,7 +494,12 @@
     $("ieColor").value = ln.color || "#111111";
     $("ieBold").checked = Boolean(ln.bold);
     $("ieItalic").checked = Boolean(ln.italic);
-    $("ieFamily").value = ln.mono ? "mono" : (ln.serif ? "serif" : "sans");
+    const autoLabel = "Otomatik · " + (ln.match_label || ln.font_display || "PDF Fontu");
+    populateFontSelect($("ieFamily"), { includeAuto: true, autoLabel });
+    $("ieFamily").value = "auto";
+    const rawInfo = ln.font_name ? `${ln.font_name} → ${ln.match_label || ln.matched_family}` : (ln.match_label || "Standart Font");
+    $("ieDetectedFont").textContent = `Algılanan: ${rawInfo}`;
+    updateInlinePreviewStyle();
     ed.classList.remove("hidden");
     setTimeout(() => { const ta = $("ieTextarea"); ta.focus(); ta.select(); }, 25);
   }
@@ -473,11 +525,16 @@
           font_size: Number($("ieSize").value || ln.font_size || 12),
           color: $("ieColor").value || ln.color || "#111111",
           bold: $("ieBold").checked, italic: $("ieItalic").checked,
-          serif: fam === "serif", mono: fam === "mono",
+          serif: Boolean(ln.serif), mono: Boolean(ln.mono),
+          font_family: fam === "auto" ? null : fam,
+          pdf_font_name: ln.font_name || "",
+          original_bold: Boolean(ln.bold),
+          original_italic: Boolean(ln.italic),
         }
       );
       await refreshAfterMutation(res.doc, false);
-      toast(deleteOnly ? "Metin silindi" : "Metin güncellendi", "success");
+      const used = res.doc && res.doc.font_used && res.doc.font_used.matched_name ? ` (${res.doc.font_used.matched_name})` : "";
+      toast(deleteOnly ? "Metin silindi" : `Metin güncellendi${used}`, "success");
     } catch (err) { toast(err.message, "error"); }
   }
 
@@ -672,11 +729,15 @@
       const base = `/api/docs/${encodeURIComponent(state.activeDocId)}/pages/${state.page}`;
       try {
         if (state.tool === "text") {
-          askTextModal("Sayfaya Yeni Metin Ekle", "Türkçe karakterler ve çok satırlı metin desteklenir.", "", async (txt) => {
+          askTextModal("Sayfaya Yeni Metin Ekle", "Türkçe karakterler ve seçili sistem yazı tipiyle eklenir.", "", async (txt) => {
             if (!txt.trim()) return;
             const res = await apiJson(`${base}/text`, "POST", {
               x_pct: startPt.x, y_pct: startPt.y, text: txt,
-              font_size: Number($("optFontSize").value), color: $("optColor").value, bold: $("optBold").checked,
+              font_size: Number($("optFontSize").value),
+              color: $("optColor").value,
+              bold: $("optBold").checked,
+              italic: $("optItalic").checked,
+              font_family: $("optFontFamily").value || null,
             });
             await refreshAfterMutation(res.doc);
             toast("Metin eklendi", "success");
@@ -841,6 +902,9 @@
     $("btnIeApply").addEventListener("click", () => commitInlineEdit(false));
     $("btnIeDelete").addEventListener("click", () => commitInlineEdit(true));
     $("btnIeCancel").addEventListener("click", closeInlineEditor);
+    $("ieFamily").addEventListener("change", updateInlinePreviewStyle);
+    $("ieBold").addEventListener("change", updateInlinePreviewStyle);
+    $("ieItalic").addEventListener("change", updateInlinePreviewStyle);
     $("ieTextarea").addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") { ev.preventDefault(); closeInlineEditor(); }
       else if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); commitInlineEdit(false); }

@@ -667,8 +667,9 @@ def test_sscdoctool_cli_commands(tmp_path: Path) -> None:
     )
     assert r_rep.exit_code == 0 and json.loads(r_rep.output)["replaced_count"] == 2
     with fitz.open(rep) as d:
-        assert "Merhaba Said ben!" in d[0].get_text()
-        assert "Merhaba benim adim Said." not in d[0].get_text()
+        txt0 = d[0].get_text().replace("\u00a0", " ")
+        assert "Merhaba Said ben!" in txt0
+        assert "Merhaba benim adim Said." not in txt0
 
     red = tmp_path / "cli_red.pdf"
     r_red = runner.invoke(cli_app, ["redact", str(sec), "-q", "Said", "-o", str(red), "--json"])
@@ -693,3 +694,93 @@ def test_sscdoctool_cli_commands(tmp_path: Path) -> None:
 
     r_hash = runner.invoke(cli_app, ["security", "hash", str(md_f), "--json"])
     assert r_hash.exit_code == 0 and len(json.loads(r_hash.output)["hashes"]["sha256"]) == 64
+
+
+# ---------------------------------------------------------------------------
+# 6. 3-Tier Smart Font Detection, System Font Registry & Embedded Font Reuse
+# ---------------------------------------------------------------------------
+def test_smart_font_detection_system_registry_and_embedded_reuse(tmp_path: Path, monkeypatch) -> None:
+    from sscdoctool.fonts import clean_pdf_font_name, get_font_registry
+
+    monkeypatch.setenv("MYTOOLS_DATA_DIR", str(tmp_path / "appdata"))
+
+    # 1. System font registry discovers Windows fonts & normalizes PostScript / subset PDF font names
+    reg = get_font_registry()
+    families = reg.list_families()
+    assert len(families) >= 15
+    fam_names = {f["family"] for f in families}
+    assert "Arial" in fam_names and "Times New Roman" in fam_names and "Georgia" in fam_names
+    assert clean_pdf_font_name("BCDEEE+TimesNewRomanPS-BoldMT") == "Times New Roman"
+    assert clean_pdf_font_name("ABCDEF+Helvetica-Bold") == "Arial"
+    assert reg.find_family("ABCDEF+TimesNewRomanPS-BoldItalicMT") == "Times New Roman"
+    assert reg.find_family("Helvetica") == "Arial"
+
+    # 2. PDF with Georgia embedded: detect Georgia, preserve embedded font on edit (Tier 1), and switch font explicitly
+    pdf_path = tmp_path / "georgia_doc.pdf"
+    doc = fitz.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_font(fontname="geo", fontfile=r"C:\Windows\Fonts\georgia.ttf")
+    page.insert_text(fitz.Point(72, 110), "Merhaba benim adım Said.", fontsize=15, fontname="geo", color=(0.1, 0.1, 0.1))
+    doc.save(pdf_path)
+    doc.close()
+
+    web_app, auth, engine = create_app(initial_file=pdf_path)
+    try:
+        client = TestClient(web_app)
+        client.get(f"/auth/{auth.bootstrap_token}", follow_redirects=False)
+        sinfo = client.get("/api/session/info").json()
+        csrf = sinfo["csrf_token"]
+        doc_id = sinfo["initial_doc_id"]
+        assert len(sinfo["system_fonts"]) >= 15
+
+        headers = {CSRF_HEADER_NAME: csrf}
+        assert len(client.get("/api/fonts", headers=headers).json()["fonts"]) >= 15
+
+        doc_fonts = client.get(f"/api/docs/{doc_id}/fonts", headers=headers).json()["fonts"]
+        assert any(f["display_name"] == "Georgia" and f["embedded"] for f in doc_fonts)
+
+        lines = client.get(f"/api/docs/{doc_id}/pages/1/text-lines", headers=headers).json()["lines"]
+        ln = lines[0]
+        assert ln["font_display"] == "Georgia"
+        assert ln["matched_family"] == "Georgia"
+        assert ln["match_source"] == "embedded"
+
+        # Tier 1: Auto-edit preserves the exact embedded Georgia font
+        ed1 = client.post(
+            f"/api/docs/{doc_id}/pages/1/edit-text",
+            json={
+                "x0_pct": ln["x0_pct"], "y0_pct": ln["y0_pct"],
+                "x1_pct": ln["x1_pct"], "y1_pct": ln["y1_pct"],
+                "origin_x_pct": ln["origin_x_pct"], "origin_y_pct": ln["origin_y_pct"],
+                "new_text": "Merhaba Said ben! ğüşıöç",
+                "font_size": ln["font_size"], "color": ln["color"],
+                "bold": ln["bold"], "italic": ln["italic"],
+                "serif": ln["serif"], "mono": ln["mono"],
+                "font_family": None,
+                "pdf_font_name": ln["font_name"],
+                "original_bold": ln["bold"],
+                "original_italic": ln["italic"],
+            },
+            headers=headers,
+        )
+        assert ed1.status_code == 200
+        assert ed1.json()["doc"]["font_used"]["source"] == "embedded"
+        assert ed1.json()["doc"]["font_used"]["matched_name"] == "Georgia"
+
+        # Explicit system font add_text (Times New Roman Bold Italic)
+        add_r = client.post(
+            f"/api/docs/{doc_id}/pages/1/text",
+            json={
+                "x_pct": 0.12, "y_pct": 0.25,
+                "text": "Özel Sistem Fontu Testi",
+                "font_size": 14, "color": "#1d4ed8",
+                "bold": True, "italic": True,
+                "font_family": "Times New Roman",
+            },
+            headers=headers,
+        )
+        assert add_r.status_code == 200
+        p1_txt = client.get(f"/api/docs/{doc_id}/text?page=1", headers=headers).json()["text"]
+        assert "Merhaba Said ben! ğüşıöç" in p1_txt and "Özel Sistem Fontu Testi" in p1_txt
+    finally:
+        engine.cleanup()
