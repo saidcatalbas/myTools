@@ -60,6 +60,7 @@ function New-AppShortcut {
         $ws = New-Object -ComObject WScript.Shell
         $sc = $ws.CreateShortcut($ShortcutPath)
         $sc.TargetPath = $TargetExe
+        $sc.IconLocation = "$TargetExe,0"
         $sc.WorkingDirectory = Split-Path -Parent $TargetExe
         $sc.Description = $Description
         $sc.Save()
