@@ -1,11 +1,14 @@
-"""Full Typer + Rich CLI for FileCraft (runs GUI when invoked without subcommand)."""
+"""Unified CLI + Windowless Desktop GUI + Windows Open-With entry point for sscDocTool."""
 
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 from typing import Any, Optional
 
+import pymupdf as fitz
 import typer
 from rich.console import Console
 from rich.table import Table
@@ -28,6 +31,8 @@ from .archive_ops import (
     organize_folder,
 )
 from .data_ops import convert_data_file
+from .doc_editor import TEXT_EDITABLE_EXTS
+from .engine import SscDocEngine
 from .image_ops import generate_favicon_pack, image_collage, image_info, image_process
 from .media_ops import extract_or_convert_audio, media_probe, media_trim, video_convert_compress, video_to_gif
 from .ocr_ops import run_ocr
@@ -46,22 +51,24 @@ from .pdf_ops import (
     pdf_watermark_and_numbers,
 )
 from .recipes import RECIPES, run_recipe
+from .security import audit_pdf_security, sanitize_pdf_document
 
 console = Console()
 
 app = typer.Typer(
-    name="filecraft",
-    help="FileCraft — Hepsi Bir Arada Yerel Dosya İşleyici (GUI + CLI). Argümansız çalıştırıldığında masaüstü arayüzü açılır.",
+    name="sscDocTool",
+    help="sscDocTool — Güvenli PDF Editörü, Çoklu Belge Düzenleyici ve Hepsi Bir Arada Dosya Atölyesi (GUI + CLI).",
     no_args_is_help=False,
     rich_markup_mode="rich",
 )
-pdf_app = typer.Typer(help="PDF Stüdyosu (birleştir, böl, sıkıştır, dönüştür, filigran, şifrele)")
-image_app = typer.Typer(help="Görsel Stüdyosu (dönüştür, boyutlandır, sıkıştır, EXIF, kolaj, favicon)")
+
+pdf_app = typer.Typer(help="Toplu PDF araçları (birleştir, böl, sıkıştır, görsele çevir, filigran, şifrele)")
+image_app = typer.Typer(help="Görsel Stüdyosu (dönüştür, boyutlandır, sıkıştır, EXIF temizle, kolaj, favicon)")
 media_app = typer.Typer(help="Ses & Video Stüdyosu (FFmpeg sıkıştırma, ses çıkarma, kırpma, GIF)")
-data_app = typer.Typer(help="Belge & Veri Dönüştürücü (CSV/JSON/XLSX/YAML/MD/HTML/DOCX/PDF)")
+data_app = typer.Typer(help="Belge & Veri Dönüştürücü (DOCX/MD/TXT/PDF/HTML/CSV/JSON/XLSX/YAML/TOML)")
 archive_app = typer.Typer(help="Arşiv İşlemleri (ZIP/TAR.GZ/7Z oluştur, listele, çıkart)")
 folder_app = typer.Typer(help="Klasör Araçları (toplu yeniden adlandırma, kopya avcısı, düzenleyici)")
-security_app = typer.Typer(help="Güvenlik & Araçlar (Hash, AES-256 şifreleme, dosya farkı)")
+security_app = typer.Typer(help="Güvenlik & Araçlar (Hash, AES-256-GCM şifreleme, dosya farkı)")
 recipe_app = typer.Typer(help="Çok adımlı hazır iş akışları (reçeteler)")
 
 app.add_typer(pdf_app, name="pdf")
@@ -87,40 +94,276 @@ def _emit(data: Any, as_json: bool = False, title: str = "Tamamlandı") -> None:
                 console.print(f"  [cyan]{k}[/cyan]: {v}")
 
 
+def launch_sscdoctool_gui(
+    initial_file: Optional[str | Path] = None,
+    *,
+    port: int = 0,
+    browser: bool = False,
+    no_open: bool = False,
+    hide_console: bool = True,
+) -> None:
+    from .web import create_app
+
+    web_app, auth, engine = create_app(initial_file=initial_file)
+    try:
+        launch_desktop_app(
+            web_app,
+            title="sscDocTool — Belge, PDF ve Dosya Stüdyosu",
+            port=port,
+            open_browser=not no_open,
+            use_app_window=not browser,
+            width=1460,
+            height=920,
+            hide_console_on_double_click=hide_console,
+            initial_path=f"/auth/{auth.bootstrap_token}",
+            enable_heartbeat_shutdown=True,
+        )
+    finally:
+        engine.cleanup()
+        # Guarantee zero lingering daemon threads or background processes after GUI window closes
+        if "pytest" not in sys.modules:
+            try:
+                if sys.stdout:
+                    sys.stdout.flush()
+                if sys.stderr:
+                    sys.stderr.flush()
+            except Exception:
+                pass
+            os._exit(0)
+
+
 @app.callback(invoke_without_command=True)
 def default_entry(
     ctx: typer.Context,
     version: bool = typer.Option(False, "--version", "-v", help="Sürüm bilgisini göster"),
 ) -> None:
     if version:
-        typer.echo(f"FileCraft {__version__}")
+        typer.echo(f"sscDocTool {__version__}")
         raise typer.Exit()
     if ctx.invoked_subcommand is None:
-        from .web import create_app
-
-        launch_desktop_app(create_app(), title="FileCraft — Hepsi Bir Arada Dosya İşleyici")
+        launch_sscdoctool_gui()
 
 
+# ===========================================================================
+# GUI & Studio Direct Commands
+# ===========================================================================
 @app.command("ui")
 def cmd_ui(
-    port: int = typer.Option(0, "--port", "-p", help="Sunucu portu (0 = otomatik)"),
-    browser: bool = typer.Option(False, "--browser", help="Uygulama penceresi yerine tarayıcı sekmesinde aç"),
-    no_open: bool = typer.Option(False, "--no-open", help="Tarayıcıyı otomatik açma"),
+    file: Optional[Path] = typer.Argument(None, help="Açılışta yüklenecek PDF veya metin/DOCX belgesi (isteğe bağlı)"),
+    port: int = typer.Option(0, "--port", "-p"),
+    browser: bool = typer.Option(False, "--browser"),
+    no_open: bool = typer.Option(False, "--no-open"),
 ) -> None:
-    """Masaüstü grafik arayüzünü başlatır."""
-    from .web import create_app
-
-    launch_desktop_app(
-        create_app(),
-        title="FileCraft — Hepsi Bir Arada Dosya İşleyici",
-        port=port,
-        open_browser=not no_open,
-        use_app_window=not browser,
-        hide_console_on_double_click=False,
-    )
+    """sscDocTool masaüstü arayüzünü açar."""
+    launch_sscdoctool_gui(initial_file=file, port=port, browser=browser, no_open=no_open, hide_console=False)
 
 
-# --- PDF commands ---
+@app.command("open")
+def cmd_open(file: Path = typer.Argument(..., help="sscDocTool arayüzünde açılacak PDF veya belge")) -> None:
+    """Belirtilen PDF veya metin/DOCX/MD/CSV/JSON/XLSX dosyasını doğrudan sscDocTool'da açar."""
+    launch_sscdoctool_gui(initial_file=file, hide_console=False)
+
+
+@app.command("audit")
+def cmd_audit(
+    file: Path = typer.Argument(..., help="Güvenlik denetimi yapılacak PDF"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """PDF içindeki gömülü JavaScript, otomatik eylem, gizli ek ve metadata izlerini tarar."""
+    res = audit_pdf_security(file)
+    if json_out:
+        typer.echo(json.dumps(res, indent=2, ensure_ascii=False))
+        return
+    risk_color = {"clean": "green", "low": "cyan", "medium": "yellow", "high": "red", "locked": "magenta"}.get(res["risk_level"], "white")
+    console.print(f"[bold]PDF Güvenlik Denetimi:[/bold] {file.name} — Risk: [{risk_color}]{res['risk_level'].upper()}[/{risk_color}]")
+    if not res["findings"]:
+        console.print("[green]✓ Şüpheli aktif içerik veya metadata izi bulunamadı.[/green]")
+        return
+    t = Table()
+    t.add_column("Seviye", width=10)
+    t.add_column("Kategori", style="bold")
+    t.add_column("Detay")
+    for f in res["findings"]:
+        t.add_row(f["severity"].upper(), f["category"], f["detail"])
+    console.print(t)
+
+
+@app.command("sanitize")
+def cmd_sanitize(
+    file: Path = typer.Argument(..., help="Temizlenecek PDF"),
+    output: Path = typer.Option(..., "-o", "--output", help="Temizlenmiş çıktı PDF"),
+    strip_links: bool = typer.Option(False, "--strip-links", help="Harici URL bağlantılarını da kaldır"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """PDF'teki JavaScript, otomatik eylemler, gömülü ekler ve tüm metadata/XMP izlerini kalıcı temizler."""
+    with fitz.open(file) as doc:
+        res = sanitize_pdf_document(doc, strip_links=strip_links)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        doc.save(output, garbage=4, deflate=True, clean=True)
+    res["output"] = str(output)
+    if json_out:
+        typer.echo(json.dumps(res, indent=2, ensure_ascii=False))
+    else:
+        console.print(f"[bold green]✓ PDF Güvenle Temizlendi:[/bold green] {output} (Yeni risk: {res['post_audit']['risk_level'].upper()})")
+
+
+@app.command("redact")
+def cmd_redact_text(
+    file: Path = typer.Argument(..., help="Sansürlenecek PDF"),
+    pattern: str = typer.Option(..., "-q", "--text", help="Belge genelinde kalıcı olarak silinecek/karartılacak metin"),
+    output: Path = typer.Option(..., "-o", "--output"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Belirtilen metni PDF içindeki tüm sayfalardan kalıcı redaksiyonla yok eder (kopyalanamaz)."""
+    hits = 0
+    with fitz.open(file) as doc:
+        for page in doc:
+            page_hits = 0
+            for rect in page.search_for(pattern):
+                page.add_redact_annot(rect, fill=(0, 0, 0))
+                hits += 1
+                page_hits += 1
+            if page_hits:
+                page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_PIXELS)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        doc.save(output, garbage=4, deflate=True, clean=True)
+    res = {"output": str(output), "redacted_matches": hits}
+    if json_out:
+        typer.echo(json.dumps(res, indent=2, ensure_ascii=False))
+    else:
+        console.print(f"[bold green]✓ {hits} eşleşme kalıcı olarak sansürlendi:[/bold green] {output}")
+
+
+@app.command("replace")
+def cmd_replace_text(
+    file: Path = typer.Argument(..., help="Düzenlenecek PDF dosyası"),
+    find: str = typer.Option(..., "-f", "--find", help="Değiştirilecek mevcut metin"),
+    replace: str = typer.Option(..., "-r", "--replace", help="Yeni metin"),
+    output: Path = typer.Option(..., "-o", "--output", help="Kaydedilecek PDF dosyası"),
+    page: Optional[int] = typer.Option(None, "-p", "--page", help="Sadece belirli sayfa (boşsa tüm belge)"),
+    case_sensitive: bool = typer.Option(False, "--case-sensitive"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """PDF içindeki mevcut metni orijinal font boyutu, rengi ve arka planını koruyarak değiştirir."""
+    eng = SscDocEngine()
+    try:
+        info = eng.open_path(file)
+        res = eng.find_and_replace_text(
+            info["doc_id"], find, replace, page_num=page, case_sensitive=case_sensitive
+        )
+        eng.save_to_disk(info["doc_id"], target_path=output)
+        out = {"output": str(output), "replaced_count": res["replaced_count"], "pages_affected": res["pages_affected"]}
+        if json_out:
+            typer.echo(json.dumps(out, indent=2, ensure_ascii=False))
+        else:
+            console.print(f"[bold green]✓ {res['replaced_count']} metin değiştirildi ({res['pages_affected']} sayfa):[/bold green] {output}")
+    finally:
+        eng.cleanup()
+
+
+@app.command("info")
+def cmd_info(file: Path, json_out: bool = typer.Option(False, "--json")) -> None:
+    """PDF sayfa sayısı, form alanları ve temel bilgiler."""
+    eng = SscDocEngine()
+    try:
+        info = eng.open_path(file)
+        if json_out:
+            typer.echo(json.dumps(info, indent=2, ensure_ascii=False))
+        else:
+            console.print(f"[bold]{info['name']}[/bold] — {info['page_count']} sayfa | Form alanı: {info['forms_count']} | Şifreli: {info['encrypted']}")
+    finally:
+        eng.cleanup()
+
+
+@app.command("compress")
+def cmd_compress(
+    file: Path,
+    output: Path = typer.Option(..., "-o", "--output"),
+    level: str = typer.Option("balanced", "-l", "--level", help="low | balanced | max"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """PDF boyutunu küçültür."""
+    eng = SscDocEngine()
+    try:
+        info = eng.open_path(file)
+        res = eng.compress_in_place(info["doc_id"], level=level)
+        eng.save_to_disk(info["doc_id"], target_path=output)
+        out_res = {"output": str(output), "saved_percent": res["saved_percent"], "after_bytes": res["after_bytes"]}
+        if json_out:
+            typer.echo(json.dumps(out_res, indent=2, ensure_ascii=False))
+        else:
+            console.print(f"[bold green]✓ Sıkıştırıldı (%{res['saved_percent']} tasarruf):[/bold green] {output}")
+    finally:
+        eng.cleanup()
+
+
+@app.command("protect")
+def cmd_protect(
+    file: Path,
+    output: Path = typer.Option(..., "-o", "--output"),
+    password: str = typer.Option(..., "-p", "--password"),
+) -> None:
+    """PDF'i AES-256 parola ile korur."""
+    eng = SscDocEngine()
+    try:
+        info = eng.open_path(file)
+        eng.save_to_disk(info["doc_id"], target_path=output, password=password)
+        console.print(f"[bold green]✓ AES-256 ile şifrelendi:[/bold green] {output}")
+    finally:
+        eng.cleanup()
+
+
+@app.command("text")
+def cmd_text(
+    file: Path,
+    page: Optional[int] = typer.Option(None, "-p", "--page"),
+    output: Optional[Path] = typer.Option(None, "-o", "--output"),
+) -> None:
+    """PDF metnini çıkarır."""
+    eng = SscDocEngine()
+    try:
+        info = eng.open_path(file)
+        res = eng.get_page_text(info["doc_id"], page_num=page)
+        if output:
+            output.write_text(res["text"], encoding="utf-8")
+            console.print(f"[green]✓ Kaydedildi:[/green] {output}")
+        else:
+            typer.echo(res["text"])
+    finally:
+        eng.cleanup()
+
+
+@app.command("ocr")
+def cmd_ocr(
+    file: Path,
+    output: Optional[Path] = typer.Option(None, "-o", "--output"),
+    dpi: int = typer.Option(200, "--dpi"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Görsel veya taranmış PDF dosyasından çevrimdışı OCR ile metin çıkarır."""
+    res = run_ocr(file, output=output, dpi=dpi)
+    if json_out:
+        _emit(res, True)
+    elif output:
+        _emit({"output": res["output"], "char_count": res["char_count"]}, False, "OCR Tamamlandı")
+    else:
+        typer.echo(res["text"])
+
+
+@app.command("doc-convert")
+def cmd_doc_convert(
+    file: Path = typer.Argument(..., help="Dönüştürülecek belge (DOCX, MD, TXT, CSV, JSON, XLSX, YAML, HTML...)"),
+    output: Path = typer.Option(..., "-o", "--output", help="Hedef dosya (örn. rapor.pdf, belge.docx, tablo.xlsx)"),
+    fmt: Optional[str] = typer.Option(None, "-f", "--format"),
+    json_out: bool = typer.Option(False, "--json"),
+) -> None:
+    """Belgeleri DOCX, PDF, Markdown, HTML, TXT, CSV, JSON, XLSX, YAML arasında dönüştürür."""
+    _emit(convert_data_file(file, output, target_format=fmt), json_out, "Belge Dönüştürüldü")
+
+
+# ===========================================================================
+# Integrated File Workbench Subcommand Groups
+# ===========================================================================
 @pdf_app.command("info")
 def cmd_pdf_info(file: Path, json_out: bool = typer.Option(False, "--json")) -> None:
     """PDF sayfa sayısı, boyut ve metadata bilgisi."""
@@ -303,24 +546,6 @@ def cmd_img_favicon(file: Path, output_dir: Path = typer.Option(Path("favicon_pa
     _emit(generate_favicon_pack(file, output_dir), json_out, "Favicon Paketi Üretildi")
 
 
-# --- OCR command ---
-@app.command("ocr")
-def cmd_ocr(
-    file: Path,
-    output: Optional[Path] = typer.Option(None, "-o", "--output"),
-    dpi: int = typer.Option(200, "--dpi"),
-    json_out: bool = typer.Option(False, "--json"),
-) -> None:
-    """Görsel veya taranmış PDF dosyasından çevrimdışı OCR ile metin çıkarır."""
-    res = run_ocr(file, output=output, dpi=dpi)
-    if json_out:
-        _emit(res, True)
-    elif output:
-        _emit({"output": res["output"], "char_count": res["char_count"]}, False, "OCR Tamamlandı")
-    else:
-        typer.echo(res["text"])
-
-
 # --- Media commands ---
 @media_app.command("probe")
 def cmd_media_probe(file: Path, json_out: bool = typer.Option(False, "--json")) -> None:
@@ -482,13 +707,13 @@ def cmd_sec_hash(file: Path, verify: Optional[str] = typer.Option(None, "--verif
 @security_app.command("encrypt")
 def cmd_sec_encrypt(file: Path, output: Optional[Path] = typer.Option(None, "-o", "--output"), password: str = typer.Option(..., "-p", "--password"), json_out: bool = typer.Option(False, "--json")) -> None:
     """Dosyayı AES-256-GCM ile şifreler."""
-    out = output or Path(f"{file}.fcenc")
+    out = output or Path(f"{file}.sscenc")
     _emit(encrypt_file(file, out, password), json_out, "Dosya Şifrelendi")
 
 
 @security_app.command("decrypt")
 def cmd_sec_decrypt(file: Path, output: Path = typer.Option(..., "-o", "--output"), password: str = typer.Option(..., "-p", "--password"), json_out: bool = typer.Option(False, "--json")) -> None:
-    """FileCraft ile şifrelenmiş dosyayı çözer."""
+    """sscDocTool ile şifrelenmiş dosyayı çözer."""
     _emit(decrypt_file(file, output, password), json_out, "Şifre Çözüldü")
 
 
@@ -506,7 +731,7 @@ def cmd_sec_diff(file_a: Path, file_b: Path, json_out: bool = typer.Option(False
 @recipe_app.command("list")
 def cmd_recipe_list() -> None:
     """Hazır çok adımlı reçeteleri listeler."""
-    t = Table(title="FileCraft Hazır Reçeteler")
+    t = Table(title="sscDocTool Hazır Reçeteler")
     t.add_column("ID", style="cyan")
     t.add_column("Ad", style="bold")
     t.add_column("Açıklama")
@@ -530,4 +755,11 @@ def cmd_recipe_run(
 
 
 def main() -> None:
+    # Support Windows "Open With" / dragging a PDF or text/DOCX/MD/CSV/JSON/XLSX file onto sscDocTool.exe
+    if len(sys.argv) == 2 and not sys.argv[1].startswith("-"):
+        candidate = Path(sys.argv[1])
+        ext = candidate.suffix.lower()
+        if candidate.is_file() and (ext == ".pdf" or ext in TEXT_EDITABLE_EXTS):
+            launch_sscdoctool_gui(initial_file=candidate)
+            return
     app()

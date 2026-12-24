@@ -132,16 +132,16 @@ class PdfSession:
         return True
 
 
-class PdfStudioEngine:
+class SscDocEngine:
     """Thread-safe manager for open PDF documents and all interactive editing operations."""
 
     def __init__(self) -> None:
         self._sessions: dict[str, PdfSession] = {}
         self._global_lock = threading.RLock()
-        self.data_dir = get_app_data_dir("pdfstudio")
+        self.data_dir = get_app_data_dir("sscdoctool")
         self.sig_dir = self.data_dir / "signatures"
         self.sig_dir.mkdir(parents=True, exist_ok=True)
-        self.tmp_dir = Path(tempfile.mkdtemp(prefix="pdfstudio_sess_", dir=str(self.data_dir)))
+        self.tmp_dir = Path(tempfile.mkdtemp(prefix="sscdoctool_sess_", dir=str(self.data_dir)))
 
     def cleanup(self) -> None:
         with self._global_lock:
@@ -233,7 +233,7 @@ class PdfStudioEngine:
 
         # Header banner
         p1.draw_rect(fitz.Rect(42, 42, 553, 128), color=(0.31, 0.27, 0.90), fill=(0.93, 0.94, 1.0), width=1.2)
-        p1.insert_text(fitz.Point(62, 82), "PDFStudio — Etkileşimli Deneme Belgesi", fontsize=19, fontname=fn_bold, color=(0.18, 0.17, 0.56))
+        p1.insert_text(fitz.Point(62, 82), "sscDocTool — Etkileşimli Deneme Belgesi", fontsize=19, fontname=fn_bold, color=(0.18, 0.17, 0.56))
         p1.insert_text(fitz.Point(62, 108), "Bu belge üzerinde tüm düzenleme araçlarını güvenle test edebilirsiniz.", fontsize=11, fontname=fn_reg, color=(0.30, 0.34, 0.48))
 
         # Section 1: Editable text demo on tinted background
@@ -265,7 +265,7 @@ class PdfStudioEngine:
         p1.insert_text(fitz.Point(128, 602), "İmza Alanı", fontsize=11, fontname=fn_reg, color=(0.55, 0.60, 0.70))
 
         # Footer note
-        p1.insert_text(fitz.Point(48, 795), "PDFStudio — %100 Yerel ve Güvenli Kişisel PDF Editörü", fontsize=9.5, fontname=fn_reg, color=(0.45, 0.50, 0.60))
+        p1.insert_text(fitz.Point(48, 795), "sscDocTool — %100 Yerel ve Güvenli Kişisel PDF Editörü", fontsize=9.5, fontname=fn_reg, color=(0.45, 0.50, 0.60))
 
         # Page 2 for page-organization / reordering / TOC demo
         p2 = doc.new_page(width=595, height=842)
@@ -1153,7 +1153,7 @@ class PdfStudioEngine:
             return {"saved": True, "path": str(dest), "size_bytes": len(data), "doc": self.describe_session(sess)}
 
     # -----------------------------------------------------------------------
-    # Saved Local Signatures (stored privately in %LOCALAPPDATA%\myTools\pdfstudio\signatures)
+    # Saved Local Signatures (stored privately in %LOCALAPPDATA%\myTools\sscdoctool\signatures)
     # -----------------------------------------------------------------------
     def list_signatures(self) -> list[dict[str, str]]:
         out = []

@@ -1,4 +1,4 @@
-"""Defense-in-depth security controls & PDF Threat Auditor / Sanitizer for PDFStudio."""
+"""Defense-in-depth security controls & PDF Threat Auditor / Sanitizer for sscDocTool."""
 
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-SESSION_COOKIE_NAME = "pdfstudio_sid"
-CSRF_HEADER_NAME = "x-pdfstudio-csrf"
+SESSION_COOKIE_NAME = "sscdoctool_sid"
+CSRF_HEADER_NAME = "x-sscdoctool-csrf"
 
 # Strict Content-Security-Policy: ZERO inline scripts, ZERO external origins, ZERO framing.
 STRICT_CSP = (
@@ -128,10 +128,13 @@ class SecurityHardeningMiddleware(BaseHTTPMiddleware):
             # Every mutating request AND every /api/ request (except GET page image renders which rely on HttpOnly cookie)
             # requires the per-session CSRF header!
             if request.method not in ("GET", "HEAD", "OPTIONS"):
-                if not self.auth.verify_csrf(request.headers.get(CSRF_HEADER_NAME)):
+                if path != '/api/lifecycle/closing' and not self.auth.verify_csrf(request.headers.get(CSRF_HEADER_NAME)):
                     return JSONResponse({"detail": "CSRF güvenlik doğrulaması başarısız."}, status_code=403)
-            elif path.startswith("/api/") and not re.match(r"^/api/docs/[^/]+/pages/\d+/render$", path):
-                # Read APIs (except <img> page renders) also require CSRF token header to prevent subtle leaks
+            elif path.startswith("/api/") and not (
+                re.match(r"^/api/docs/[^/]+/pages/\d+/render$", path)
+                or re.match(r"^/api/tools/download/[a-f0-9]+$", path)
+            ):
+                # Read APIs (except <img> page renders & signed download links) also require CSRF token header
                 if path != "/api/session/info" and not self.auth.verify_csrf(request.headers.get(CSRF_HEADER_NAME)):
                     return JSONResponse({"detail": "API güvenlik başlığı eksik."}, status_code=403)
 
@@ -226,7 +229,7 @@ def audit_pdf_security(doc_or_path: fitz.Document | str | Path) -> dict[str, Any
             findings.append({
                 "severity": "high",
                 "category": "Gömülü JavaScript",
-                "detail": f"{len(set(js_xrefs))} adet JavaScript nesnesi tespit edildi. (PDFStudio JS çalıştırmaz, ancak başka okuyucular için temizlemeniz önerilir.)",
+                "detail": f"{len(set(js_xrefs))} adet JavaScript nesnesi tespit edildi. (sscDocTool JS çalıştırmaz, ancak başka okuyucular için temizlemeniz önerilir.)",
             })
         if action_hits:
             keys_found = sorted({a["key"] for a in action_hits})
@@ -266,7 +269,7 @@ def audit_pdf_security(doc_or_path: fitz.Document | str | Path) -> dict[str, Any
 
         return {
             "risk_level": risk,
-            "safe_viewer_note": "PDFStudio dahili PDF JavaScript motoru barındırmaz; belge açılırken hiçbir gömülü betik çalıştırılmaz.",
+            "safe_viewer_note": "sscDocTool dahili PDF JavaScript motoru barındırmaz; belge açılırken hiçbir gömülü betik çalıştırılmaz.",
             "findings": findings,
             "javascript_objects": len(set(js_xrefs)),
             "active_actions": len(action_hits),

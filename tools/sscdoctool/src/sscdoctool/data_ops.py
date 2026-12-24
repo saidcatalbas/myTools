@@ -130,13 +130,30 @@ def convert_data_file(input_path: str | Path, output_path: str | Path, target_fo
     out = Path(output_path)
     fmt = (target_format or out.suffix.lstrip(".")).lower()
 
-    # Special document conversions
+    # Special document conversions (with full Turkish Unicode PDF & DOCX support)
     src_ext = src.suffix.lower()
     if src_ext in (".md", ".markdown") and fmt == "html":
         return markdown_to_html(src, out)
     if src_ext == ".docx" and fmt in ("txt", "md", "markdown"):
         return docx_to_text(src, out, as_markdown=(fmt in ("md", "markdown")))
-    if src_ext in (".txt", ".md", ".markdown") and fmt == "pdf":
+    if src_ext in (".md", ".markdown", ".txt") and fmt == "docx":
+        from .doc_editor import _markdown_to_docx_bytes
+
+        out.parent.mkdir(parents=True, exist_ok=True)
+        raw_docx = _markdown_to_docx_bytes(src.read_text(encoding="utf-8-sig", errors="replace"))
+        out.write_bytes(raw_docx)
+        return {"output": str(out), "format": "docx", "size_bytes": len(raw_docx)}
+    if src_ext == ".docx" and fmt == "pdf":
+        from .doc_editor import _docx_bytes_to_markdown, _render_text_to_pdf_bytes
+
+        out.parent.mkdir(parents=True, exist_ok=True)
+        md_text = _docx_bytes_to_markdown(src.read_bytes())
+        pdf_bytes = _render_text_to_pdf_bytes(src.stem, md_text, "docx")
+        out.write_bytes(pdf_bytes)
+        with fitz.open(stream=pdf_bytes, filetype="pdf") as d:
+            pages = len(d)
+        return {"output": str(out), "pages": pages, "format": "pdf", "size_bytes": len(pdf_bytes)}
+    if src_ext in (".txt", ".md", ".markdown", ".csv", ".tsv", ".json", ".yaml", ".yml", ".html") and fmt == "pdf":
         return text_to_pdf(src, out)
 
     rows = _read_tabular(src)
@@ -216,28 +233,14 @@ def docx_to_text(input_path: str | Path, output_path: str | Path, *, as_markdown
 
 
 def text_to_pdf(input_path: str | Path, output_path: str | Path) -> dict[str, Any]:
+    from .doc_editor import _detect_kind, _render_text_to_pdf_bytes
+
     src = Path(input_path)
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    raw = src.read_text(encoding="utf-8", errors="replace")
-    if src.suffix.lower() in (".md", ".markdown"):
-        html_body = md_lib.markdown(raw, extensions=["tables", "fenced_code", "nl2br"])
-    else:
-        escaped = raw.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        html_body = f"<pre style='white-space:pre-wrap;font-family:sans-serif;font-size:11pt'>{escaped}</pre>"
-
-    html = f"<html><body style='font-family:sans-serif;font-size:11pt;line-height:1.5'>{html_body}</body></html>"
-    story = fitz.Story(html=html)
-    mediabox = fitz.paper_rect("a4")
-    where = mediabox + (36, 36, -36, -36)
-    writer = fitz.DocumentWriter(str(out))
-    more = 1
-    pages = 0
-    while more:
-        dev = writer.begin_page(mediabox)
-        more, _ = story.place(where)
-        story.draw(dev)
-        writer.end_page()
-        pages += 1
-    writer.close()
-    return {"output": str(out), "pages": pages, "size_bytes": out.stat().st_size}
+    raw = src.read_text(encoding="utf-8-sig", errors="replace")
+    pdf_bytes = _render_text_to_pdf_bytes(src.stem, raw, _detect_kind(src.name))
+    out.write_bytes(pdf_bytes)
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as d:
+        pages = len(d)
+    return {"output": str(out), "pages": pages, "size_bytes": len(pdf_bytes)}

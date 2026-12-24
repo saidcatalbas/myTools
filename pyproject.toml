@@ -4,21 +4,20 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mytools"
-version = "1.0.0"
-description = "Kisisel masaustu ve CLI uretkenlik araclari paketi: FileCraft, MindVault, BriefCast"
+version = "2.0.0"
+description = "Kisisel masaustu ve CLI uretkenlik araclari paketi: sscDocTool, MindVault, BriefCast"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Said Catalbas" }]
 
 [project.scripts]
-filecraft = "filecraft.cli:main"
+sscdoctool = "sscdoctool.cli:main"
 mindvault = "mindvault.cli:main"
 briefcast = "briefcast.cli:main"
-pdfstudio = "pdfstudio.cli:main"
 
 [tool.setuptools.packages.find]
-where = ["shared", "tools/filecraft/src", "tools/mindvault/src", "tools/briefcast/src", "tools/pdfstudio/src"]
+where = ["shared", "tools/sscdoctool/src", "tools/mindvault/src", "tools/briefcast/src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["shared", "tools/filecraft/src", "tools/mindvault/src", "tools/briefcast/src", "tools/pdfstudio/src"]
+pythonpath = ["shared", "tools/sscdoctool/src", "tools/mindvault/src", "tools/briefcast/src"]

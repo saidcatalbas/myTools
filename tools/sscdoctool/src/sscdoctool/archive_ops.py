@@ -417,7 +417,7 @@ def decrypt_file(input_path: str | Path, output_path: str | Path, password: str)
 
     blob = src.read_bytes()
     if not blob.startswith(_ENCRYPT_MAGIC) or len(blob) < len(_ENCRYPT_MAGIC) + 28:
-        raise ValueError("Geçersiz FileCraft şifreli dosyası.")
+        raise ValueError("Geçersiz sscDocTool şifreli dosyası.")
     offset = len(_ENCRYPT_MAGIC)
     salt = blob[offset:offset + 16]
     nonce = blob[offset + 16:offset + 28]

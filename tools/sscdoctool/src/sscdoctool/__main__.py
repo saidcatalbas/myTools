@@ -1,4 +1,4 @@
-"""Entry point for `python -m pdfstudio`."""
+"""Entry point for `python -m sscdoctool`."""
 
 from .cli import main
 

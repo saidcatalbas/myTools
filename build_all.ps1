@@ -1,11 +1,11 @@
 ﻿<#
 .SYNOPSIS
-    myTools icindeki 3 aracin (FileCraft, MindVault, BriefCast) bagimsiz Windows .exe uygulamalarini derler.
+    myTools icindeki 3 aracin (sscDocTool, MindVault, BriefCast) bagimsiz Windows .exe uygulamalarini derler.
     Varsayilan olarak aninda acilis (<1 sn) saglayan --onedir modunda derler; tek dosya icin -OneFile kullanilabilir.
-    Derlenen .exe'ler hem cift tikla masaustu arayuzuyle hem de komut satiri (CLI) argumanlariyla calisir.
+    sscDocTool saf penceresiz GUI (sscDocTool.exe) + eslikci CLI (sscDocTool-cli.exe) olarak derlenir.
 #>
 param(
-    [ValidateSet("all", "filecraft", "mindvault", "briefcast", "pdfstudio")]
+    [ValidateSet("all", "sscdoctool", "mindvault", "briefcast")]
     [string]$Target = "all",
     [switch]$OneFile,
     [switch]$Clean
@@ -87,15 +87,32 @@ function Build-Tool {
     }
 }
 
-if ($Target -in @("all", "filecraft")) {
-    Build-Tool -Name "filecraft" -DisplayName "FileCraft" `
-        -Entry (Join-Path $Root "tools\filecraft\launcher.py") `
-        -ExtraArgs @(
-            "--paths", (Join-Path $Root "tools\filecraft\src"),
-            "--collect-all", "rapidocr_onnxruntime",
-            "--collect-all", "py7zr",
-            "--hidden-import", "pillow_heif"
-        )
+if ($Target -in @("all", "sscdoctool")) {
+    if ($OneFile) {
+        Build-Tool -Name "sscDocTool" -DisplayName "sscDocTool" `
+            -Entry (Join-Path $Root "tools\sscdoctool\launcher.py") `
+            -ExtraArgs @(
+                "--windowed",
+                "--icon", (Join-Path $Root "tools\sscdoctool\src\sscdoctool\static\favicon.ico"),
+                "--paths", (Join-Path $Root "tools\sscdoctool\src"),
+                "--add-data", ((Join-Path $Root "tools\sscdoctool\src\sscdoctool\static") + ";sscdoctool\static"),
+                "--collect-all", "rapidocr_onnxruntime",
+                "--collect-all", "py7zr",
+                "--hidden-import", "pillow_heif"
+            )
+    } else {
+        Write-Host "`n=== Derleniyor (Windowless GUI + CLI): sscDocTool.exe + sscDocTool-cli.exe ===" -ForegroundColor Cyan
+        $specPath = Join-Path $Root "tools\sscdoctool\sscdoctool.spec"
+        & $PyInstaller --noconfirm --distpath $DistDir --workpath $BuildDir $specPath
+        if ($LASTEXITCODE -ne 0) {
+            throw "sscDocTool derlenirken hata olustu (exit $LASTEXITCODE)"
+        }
+        $exePath = Join-Path $DistDir "sscdoctool\sscDocTool.exe"
+        $dirBytes = (Get-ChildItem (Join-Path $DistDir "sscdoctool") -Recurse -File | Measure-Object -Property Length -Sum).Sum
+        $sizeMb = [math]::Round($dirBytes / 1MB, 1)
+        New-AppShortcut -ShortcutPath (Join-Path $DistDir "sscDocTool.lnk") -TargetExe $exePath -Description "sscDocTool — Guvenli PDF, Belge ve Dosya Studyosu"
+        Write-Host "✓ Hazir: $exePath + sscDocTool-cli.exe (klasor toplam $sizeMb MB, SIFIR konsol penceresi!)" -ForegroundColor Green
+    }
 }
 
 if ($Target -in @("all", "mindvault")) {
@@ -120,32 +137,6 @@ if ($Target -in @("all", "briefcast")) {
             "--collect-all", "onnxruntime",
             "--hidden-import", "yt_dlp"
         )
-}
-
-if ($Target -in @("all", "pdfstudio")) {
-    if ($OneFile) {
-        Build-Tool -Name "pdfstudio" -DisplayName "PDFStudio" `
-            -Entry (Join-Path $Root "tools\pdfstudio\launcher.py") `
-            -ExtraArgs @(
-                "--windowed",
-                "--icon", (Join-Path $Root "tools\pdfstudio\src\pdfstudio\static\favicon.ico"),
-                "--paths", (Join-Path $Root "tools\pdfstudio\src"),
-                "--add-data", ((Join-Path $Root "tools\pdfstudio\src\pdfstudio\static") + ";pdfstudio\static"),
-                "--collect-all", "rapidocr_onnxruntime"
-            )
-    } else {
-        Write-Host "`n=== Derleniyor (Windowless GUI + CLI): pdfstudio.exe + pdfstudio-cli.exe ===" -ForegroundColor Cyan
-        $specPath = Join-Path $Root "tools\pdfstudio\pdfstudio.spec"
-        & $PyInstaller --noconfirm --distpath $DistDir --workpath $BuildDir $specPath
-        if ($LASTEXITCODE -ne 0) {
-            throw "pdfstudio derlenirken hata olustu (exit $LASTEXITCODE)"
-        }
-        $exePath = Join-Path $DistDir "pdfstudio\pdfstudio.exe"
-        $dirBytes = (Get-ChildItem (Join-Path $DistDir "pdfstudio") -Recurse -File | Measure-Object -Property Length -Sum).Sum
-        $sizeMb = [math]::Round($dirBytes / 1MB, 1)
-        New-AppShortcut -ShortcutPath (Join-Path $DistDir "PDFStudio.lnk") -TargetExe $exePath -Description "PDFStudio — Guvenli Kisisel PDF Okuyucu ve Editor"
-        Write-Host "✓ Hazir: $exePath + pdfstudio-cli.exe (klasor toplam $sizeMb MB, SIFIR konsol penceresi!)" -ForegroundColor Green
-    }
 }
 
 Write-Host "`nTum hedef EXE derlemeleri tamamlandi: $DistDir" -ForegroundColor Green

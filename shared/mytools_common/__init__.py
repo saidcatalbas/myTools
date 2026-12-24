@@ -1,3 +1,3 @@
-"""Shared utilities for the myTools suite (FileCraft, MindVault, BriefCast)."""
+"""Shared utilities for the myTools suite (sscDocTool, MindVault, BriefCast)."""
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
