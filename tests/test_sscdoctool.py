@@ -784,3 +784,67 @@ def test_smart_font_detection_system_registry_and_embedded_reuse(tmp_path: Path,
         assert "Merhaba Said ben! ğüşıöç" in p1_txt and "Özel Sistem Fontu Testi" in p1_txt
     finally:
         engine.cleanup()
+
+
+def test_pdf_merge_natural_sort_and_manual_order(tmp_path: Path, monkeypatch) -> None:
+    """Verify PDF merge supports both natural alphanumeric sorting (1, 2, 10) and exact manual order."""
+    monkeypatch.setenv("MYTOOLS_DATA_DIR", str(tmp_path / "appdata"))
+    p10 = _create_sample_pdf(tmp_path / "sayfa_10.pdf", text="ONUNCU_BELGE", pages=1)
+    p2 = _create_sample_pdf(tmp_path / "sayfa_2.pdf", text="IKINCI_BELGE", pages=1)
+    p1 = _create_sample_pdf(tmp_path / "sayfa_1.pdf", text="BIRINCI_BELGE", pages=1)
+
+    # 1. Natural sort puts sayfa_1 -> sayfa_2 -> sayfa_10 (not lexicographical 1, 10, 2!)
+    out_sorted = tmp_path / "sorted.pdf"
+    res_s = pdf_merge([p10, p2, p1], out_sorted, sort_by_name=True)
+    assert res_s["order"] == ["sayfa_1.pdf", "sayfa_2.pdf", "sayfa_10.pdf"]
+    with fitz.open(out_sorted) as d:
+        assert "BIRINCI_BELGE" in d[0].get_text()
+        assert "IKINCI_BELGE" in d[1].get_text()
+        assert "ONUNCU_BELGE" in d[2].get_text()
+
+    # 2. Manual order (sort_by_name=False) preserves exact user-specified sequence
+    out_manual = tmp_path / "manual.pdf"
+    res_m = pdf_merge([p2, p10, p1], out_manual, sort_by_name=False)
+    assert res_m["order"] == ["sayfa_2.pdf", "sayfa_10.pdf", "sayfa_1.pdf"]
+    with fitz.open(out_manual) as d:
+        assert "IKINCI_BELGE" in d[0].get_text()
+        assert "ONUNCU_BELGE" in d[1].get_text()
+        assert "BIRINCI_BELGE" in d[2].get_text()
+
+    # 3. Web API /api/tools/pdf respects exact upload order AND optional sort_by_name=true
+    web_app, auth, engine = create_app()
+    try:
+        client = TestClient(web_app)
+        client.get(f"/auth/{auth.bootstrap_token}", follow_redirects=False)
+        csrf = client.get("/api/session/info").json()["csrf_token"]
+        headers = {CSRF_HEADER_NAME: csrf}
+
+        with p10.open("rb") as f10, p2.open("rb") as f2, p1.open("rb") as f1:
+            r_manual = client.post(
+                "/api/tools/pdf",
+                data={"action": "merge", "sort_by_name": "false"},
+                files=[
+                    ("files", ("sayfa_10.pdf", f10, "application/pdf")),
+                    ("files", ("sayfa_2.pdf", f2, "application/pdf")),
+                    ("files", ("sayfa_1.pdf", f1, "application/pdf")),
+                ],
+                headers=headers,
+            )
+        assert r_manual.status_code == 200
+        assert r_manual.json()["result"]["order"] == ["sayfa_10.pdf", "sayfa_2.pdf", "sayfa_1.pdf"]
+
+        with p10.open("rb") as f10, p2.open("rb") as f2, p1.open("rb") as f1:
+            r_auto = client.post(
+                "/api/tools/pdf",
+                data={"action": "merge", "sort_by_name": "true"},
+                files=[
+                    ("files", ("sayfa_10.pdf", f10, "application/pdf")),
+                    ("files", ("sayfa_2.pdf", f2, "application/pdf")),
+                    ("files", ("sayfa_1.pdf", f1, "application/pdf")),
+                ],
+                headers=headers,
+            )
+        assert r_auto.status_code == 200
+        assert r_auto.json()["result"]["order"] == ["sayfa_1.pdf", "sayfa_2.pdf", "sayfa_10.pdf"]
+    finally:
+        engine.cleanup()

@@ -178,7 +178,7 @@ def _render_text_to_pdf_bytes(title: str, content: str, kind: str) -> bytes:
       table {{ border-collapse: collapse; width: 100%; margin: 8pt 0; font-size: 9.5pt; }}
       th, td {{ border: 0.6pt solid #cbd5e1; padding: 5pt 7pt; text-align: left; }}
       th {{ background: #f1f5f9; font-weight: bold; }}
-      blockquote {{ border-left: 3pt solid #6366f1; padding-left: 10pt; color: #475569; margin: 8pt 0; }}
+      blockquote {{ border-left: 3pt solid #9a6b12; padding-left: 10pt; color: #57554f; margin: 8pt 0; }}
     </style></head><body>{body_html}</body></html>"""
 
     buf = io.BytesIO()
@@ -349,12 +349,14 @@ class TextDocumentManager:
                 body = f"<pre>{html_lib.escape(sess.content or '')}</pre>"
 
         return f"""<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>
-        body{{font-family:'Segoe UI',system-ui,sans-serif;padding:20px 24px;margin:0;color:#e8edf7;background:#11141d;line-height:1.65;font-size:13.5px}}
-        h1,h2,h3{{color:#fff;margin-top:16px}} pre,code{{font-family:Consolas,monospace;background:#0a0c11;border-radius:6px}}
-        pre{{padding:12px;overflow:auto;white-space:pre-wrap}} code{{padding:2px 5px}}
-        table{{border-collapse:collapse;width:100%;margin:10px 0;font-size:12.5px}}
-        th,td{{border:1px solid rgba(255,255,255,0.12);padding:7px 10px;text-align:left}}
-        th{{background:#1a2030}} blockquote{{border-left:3px solid #6366f1;margin:10px 0;padding:4px 12px;color:#98a2b8}}
+        body{{font-family:'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif;padding:24px 28px;margin:0;color:#ececef;background:#161618;line-height:1.65;font-size:13.5px}}
+        h1,h2,h3{{font-family:'Georgia','Cambria',serif;color:#ececef;letter-spacing:-0.02em;margin-top:18px}}
+        pre,code{{font-family:'Cascadia Mono',Consolas,monospace;background:#111113;border-radius:3px}}
+        pre{{padding:12px;overflow:auto;white-space:pre-wrap;border:1px solid rgba(255,255,255,0.08)}} code{{padding:2px 5px}}
+        table{{border-collapse:collapse;width:100%;margin:12px 0;font-size:12.5px}}
+        th,td{{border-bottom:1px solid rgba(255,255,255,0.10);padding:8px 10px;text-align:left}}
+        th{{color:#a1a1aa;font-size:11px;text-transform:uppercase;letter-spacing:0.06em}}
+        blockquote{{border-left:2px solid #c9972c;margin:12px 0;padding:4px 14px;color:#a1a1aa}}
         </style></head><body>{body}</body></html>"""
 
     def export_as_bytes(self, tdoc_id: str, target_fmt: str) -> tuple[bytes, str, str]:

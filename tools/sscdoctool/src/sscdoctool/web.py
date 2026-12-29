@@ -385,7 +385,7 @@ def create_app(initial_file: Optional[str | Path] = None) -> tuple[FastAPI, Sess
         saved: list[Path] = []
         for idx, up in enumerate(files):
             fname = safe_filename(up.filename or f"dosya_{idx}", default=f"dosya_{idx}")
-            dest = workdir / f"{idx:02d}_{fname}"
+            dest = workdir / f"{idx:04d}_{fname}"
             dest.write_bytes(await up.read())
             saved.append(dest)
         return saved
@@ -884,18 +884,28 @@ def create_app(initial_file: Optional[str | Path] = None) -> tuple[FastAPI, Sess
         page_numbers: bool = Form(default=False),
         password: str = Form(default=""),
         as_markdown: bool = Form(default=False),
+        sort_by_name: bool = Form(default=False),
     ) -> dict[str, Any]:
         job_dir = outputs_root / f"pdf_{uuid.uuid4().hex[:8]}"
         in_dir = Path(tempfile.mkdtemp(prefix="ssc_pdf_"))
         try:
             saved = await _save_uploads(files, in_dir)
+            orig_names = [safe_filename(f.filename or f"dosya_{i}") for i, f in enumerate(files)]
+            if sort_by_name and len(saved) > 1:
+                from .pdf_ops import natural_sort_key
+
+                paired = sorted(zip(orig_names, saved), key=lambda pair: natural_sort_key(pair[0]))
+                orig_names = [p[0] for p in paired]
+                saved = [p[1] for p in paired]
             job_dir.mkdir(parents=True, exist_ok=True)
-            stem = safe_filename(Path(files[0].filename or "belge").stem)
+            stem = safe_filename(Path(orig_names[0] if orig_names else "belge").stem)
             if action == "info":
                 return {"ok": True, "info": pdf_info(saved[0])}
             if action == "merge":
                 out = job_dir / f"{stem}_birlesik.pdf"
-                return {"ok": True, "result": pdf_merge(saved, out), **_register_many([out])}
+                res = pdf_merge(saved, out, sort_by_name=False)
+                res["order"] = orig_names
+                return {"ok": True, "result": res, **_register_many([out])}
             if action == "split":
                 res = pdf_split(saved[0], job_dir, ranges=ranges or None, each_page=each_page)
                 return {"ok": True, "result": res, **_register_many(res["outputs"], f"{stem}_bolunmus")}
@@ -907,7 +917,9 @@ def create_app(initial_file: Optional[str | Path] = None) -> tuple[FastAPI, Sess
                 return {"ok": True, "result": res, **_register_many(res["outputs"], f"{stem}_gorseller")}
             if action == "images_to_pdf":
                 out = job_dir / f"{stem}_gorseller.pdf"
-                return {"ok": True, "result": images_to_pdf(saved, out), **_register_many([out])}
+                res = images_to_pdf(saved, out, sort_by_name=False)
+                res["order"] = orig_names
+                return {"ok": True, "result": res, **_register_many([out])}
             if action == "extract_text":
                 ext = "md" if as_markdown else "txt"
                 out = job_dir / f"{stem}.{ext}"

@@ -374,10 +374,11 @@ def cmd_pdf_info(file: Path, json_out: bool = typer.Option(False, "--json")) -> 
 def cmd_pdf_merge(
     files: list[Path] = typer.Argument(..., help="Birleştirilecek PDF dosyaları"),
     output: Path = typer.Option(Path("birlesik.pdf"), "-o", "--output"),
+    sort_name: bool = typer.Option(False, "--sort-name", help="Dosyaları doğal ad sırasına göre (1, 2, 10) sırala"),
     json_out: bool = typer.Option(False, "--json"),
 ) -> None:
     """Birden çok PDF dosyasını tek PDF'te birleştirir."""
-    _emit(pdf_merge(files, output), json_out, "PDF Birleştirildi")
+    _emit(pdf_merge(files, output, sort_by_name=sort_name), json_out, "PDF Birleştirildi")
 
 
 @pdf_app.command("split")
@@ -421,10 +422,11 @@ def cmd_pdf_to_images(
 def cmd_images_to_pdf(
     images: list[Path] = typer.Argument(...),
     output: Path = typer.Option(Path("gorseller.pdf"), "-o", "--output"),
+    sort_name: bool = typer.Option(False, "--sort-name", help="Görselleri doğal ad sırasına göre sırala"),
     json_out: bool = typer.Option(False, "--json"),
 ) -> None:
     """Görselleri tek PDF'te birleştirir."""
-    _emit(images_to_pdf(images, output), json_out, "Görsel → PDF")
+    _emit(images_to_pdf(images, output, sort_by_name=sort_name), json_out, "Görsel → PDF")
 
 
 @pdf_app.command("text")

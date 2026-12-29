@@ -9,7 +9,7 @@
 </head>
 <body>
 <div class="app-root">
-  <!-- 1. UNIFIED TITLEBAR: BRAND + MODE SWITCH + TABS + PRIMARY ACTIONS -->
+  <!-- 1. TITLEBAR -->
   <header class="titlebar">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
@@ -40,14 +40,8 @@
     </div>
 
     <div class="app-mode-switch" id="appModeSwitch" role="tablist">
-      <button class="app-mode-btn active" data-view="studio">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-        <span>Belge Stüdyosu</span>
-      </button>
-      <button class="app-mode-btn" data-view="workbench">
-        <svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-        <span>Dosya Atölyesi</span>
-      </button>
+      <button class="app-mode-btn active" data-view="studio">Belge Stüdyosu</button>
+      <button class="app-mode-btn" data-view="workbench">Dosya Atölyesi</button>
     </div>
 
     <div class="doc-tabs" id="docTabs"></div>
@@ -58,61 +52,36 @@
         <span>Aç</span>
       </button>
       <button class="btn btn-primary" id="btnSave" title="Kaydet (Ctrl+S)" disabled>
-        <svg class="ic" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
         <span>Kaydet</span>
       </button>
-      <button class="btn btn-icon" id="btnStartTour" title="Tanıtım Turunu Başlat">
+      <button class="btn btn-icon" id="btnStartTour" title="Tanıtım Turu">
         <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
       </button>
       <div class="menu-wrap">
-        <button class="btn btn-icon" id="btnMoreMenu" title="Belge ve Görünüm Menüsü">
+        <button class="btn btn-icon" id="btnMoreMenu" title="Belge Menüsü">
           <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
         </button>
         <div class="dropdown hidden" id="moreMenu">
-          <button class="drop-item" id="btnSaveAs" disabled>
-            <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Farklı Kaydet… (Ctrl+Shift+S)</span>
-          </button>
-          <button class="drop-item" id="btnNewBlank">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            <span>Yeni Boş A4 PDF</span>
-          </button>
-          <button class="drop-item" id="btnNewDocx">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            <span>Yeni Metin / Word / Markdown Belgesi</span>
-          </button>
-          <label class="drop-item file-btn">
-            <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span>Belge Dosyası Yükle…</span>
-            <input id="fileUploadInput" type="file" hidden>
-          </label>
-          <label class="drop-item file-btn">
-            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            <span>Görsellerden PDF Oluştur…</span>
-            <input id="imgToPdfInput" type="file" accept="image/*" multiple hidden>
-          </label>
+          <button class="drop-item" id="btnSaveAs" disabled><span>Farklı Kaydet…</span><span class="kbd-hint">Ctrl+Shift+S</span></button>
+          <button class="drop-item" id="btnNewBlank"><span>Yeni Boş PDF</span></button>
+          <button class="drop-item" id="btnNewDocx"><span>Yeni Metin / Word Belgesi</span></button>
+          <label class="drop-item file-btn"><span>Görsellerden PDF Oluştur…</span><input id="imgToPdfInput" type="file" accept="image/*" multiple hidden></label>
+          <label class="drop-item file-btn"><span>Dosya Yükle (PDF / DOCX / Veri)…</span><input id="fileUploadInput" type="file" hidden></label>
           <div class="drop-sep"></div>
-          <button class="drop-item" id="btnMenuTour">
-            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <span>Etkileşimli Tanıtım Turu</span>
-          </button>
-          <button class="drop-item" id="btnTheme">
-            <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
-            <span>Açık / Koyu Tema Değiştir</span>
-          </button>
+          <button class="drop-item" id="btnMenuTour"><span>Tanıtım Turunu Başlat</span></button>
+          <button class="drop-item" id="btnTheme"><span>Açık / Koyu Tema Değiştir</span></button>
         </div>
       </div>
     </div>
   </header>
 
   <!-- =================================================================== -->
-  <!-- VIEW A: BELGE STÜDYOSU (PDF EDITOR + MULTI-FORMAT DOCUMENT EDITOR)  -->
+  <!-- VIEW A: BELGE STÜDYOSU (PDF + ÇOKLU METİN / OFİS BELGESİ EDİTÖRÜ)   -->
   <!-- =================================================================== -->
   <div class="view-pane active" id="view-studio">
-    <!-- PDF TOOLBAR (Visible when PDF tab active or welcome) -->
     <nav class="studio-bar" id="pdfEditorBar">
       <div class="seg-group" role="toolbar" aria-label="PDF Düzenleme Araçları">
-        <button class="tool-btn active" data-tool="select" title="Oku / Gezin (Çift tıkla metni düzenle)">
+        <button class="tool-btn active" data-tool="select" title="Oku ve Gezin (Çift tıkla metni düzenle)">
           <svg class="ic" viewBox="0 0 24 24"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
           <span>Oku</span>
         </button>
@@ -132,7 +101,7 @@
           <svg class="ic" viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
           <span>Kalem</span>
         </button>
-        <button class="tool-btn" data-tool="shape" title="Şekil / Ok çiz">
+        <button class="tool-btn" data-tool="shape" title="Şekil veya ok çiz">
           <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
           <span>Şekil</span>
         </button>
@@ -151,7 +120,7 @@
       </div>
 
       <div class="prop-pill hidden" id="propPill">
-        <input type="color" id="optColor" value="#1d4ed8" title="Renk">
+        <input type="color" id="optColor" value="#141413" title="Renk">
         <div class="prop-item" id="propFontWrap">
           <select id="optFontFamily" class="opt-font-family" title="Yazı Tipi (Sistem Fontları)">
             <option value="">Varsayılan (Segoe UI)</option>
@@ -188,42 +157,40 @@
         <button class="btn btn-ghost btn-sm" id="btnWatermark" disabled><span>Filigran</span></button>
         <button class="btn btn-ghost btn-sm" id="btnCompress" disabled><span>Sıkıştır</span></button>
         <button class="btn btn-ghost btn-sm" id="btnOcrText" disabled><span>OCR</span></button>
-        <button class="btn btn-shield" id="btnSecurity" disabled>
-          <svg class="ic" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <button class="btn btn-ghost btn-sm" id="btnSecurity" disabled>
           <span>Güvenlik</span>
-          <span class="status-pill" id="secBadge">-</span>
+          <span class="status-inline" id="secBadge">—</span>
         </button>
       </div>
     </nav>
 
-    <!-- TEXT / DOCX / DATA DOCUMENT TOOLBAR (Visible when non-PDF doc tab is active) -->
+    <!-- TEXT / DOCX / DATA DOCUMENT TOOLBAR -->
     <nav class="studio-bar hidden" id="textDocBar">
       <div class="row">
-        <span class="status-pill" id="tdocKindBadge">DOCX</span>
-        <span class="muted" id="tdocStatsLabel">0 satır · 0 kelime</span>
-        <span class="sep"></span>
-        <button class="btn btn-sm" id="btnTdocFormat">Biçimlendir</button>
-        <button class="btn btn-sm" id="btnTdocTogglePreview">Önizleme Aç/Kapat</button>
-        <input id="tdocFindInput" type="text" placeholder="Bul…" class="compact-input">
-        <input id="tdocRepInput" type="text" placeholder="Değiştir…" class="compact-input">
-        <button class="btn btn-sm" id="btnTdocReplaceAll">Değiştir</button>
+        <span class="doc-kind-tag" id="tdocKindBadge">DOCX</span>
+        <span class="muted mono" id="tdocStatsLabel">0 satır · 0 kelime</span>
       </div>
       <div class="row">
-        <button class="btn btn-sm btn-primary" id="btnTdocOpenAsPdf">PDF'e Çevir &amp; PDF Editörde Aç</button>
-        <select id="tdocExportFmt" class="compact-select">
-          <option value="pdf">PDF (.pdf)</option>
+        <input id="tdocFindInput" type="text" placeholder="Bul…" class="w-100">
+        <input id="tdocRepInput" type="text" placeholder="Değiştir…" class="w-100">
+        <button class="btn btn-sm" id="btnTdocReplaceAll">Değiştir</button>
+        <span class="sep"></span>
+        <button class="btn btn-sm" id="btnTdocFormat">Biçimlendir</button>
+        <button class="btn btn-sm" id="btnTdocTogglePreview">Önizleme</button>
+        <button class="btn btn-sm btn-primary" id="btnTdocOpenAsPdf">PDF Olarak Aç</button>
+        <select id="tdocExportFmt" class="w-100">
+          <option value="pdf">PDF</option>
           <option value="docx">Word (.docx)</option>
-          <option value="html">HTML (.html)</option>
-          <option value="md">Markdown (.md)</option>
-          <option value="txt">Düz Metin (.txt)</option>
+          <option value="md">Markdown</option>
+          <option value="html">HTML</option>
+          <option value="txt">TXT</option>
           <option value="xlsx">Excel (.xlsx)</option>
-          <option value="csv">CSV (.csv)</option>
         </select>
         <button class="btn btn-sm" id="btnTdocExport">Dışa Aktar</button>
       </div>
     </nav>
 
-    <!-- MAIN STUDIO WORKSPACE -->
+    <!-- STUDIO WORKSPACE -->
     <div class="workspace" id="workspaceRoot">
       <aside class="left-rail" id="leftRail">
         <div class="rail-tabs">
@@ -234,7 +201,7 @@
 
         <div class="rail-pane active" id="rail-pages">
           <div class="page-actions-bar">
-            <button class="btn btn-icon-sm" id="btnRotatePage" title="90° Döndür" disabled>
+            <button class="btn btn-icon-sm" id="btnRotatePage" title="Sayfayı 90° Döndür" disabled>
               <svg class="ic" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             </button>
             <button class="btn btn-icon-sm" id="btnDupPage" title="Sayfayı Çoğalt" disabled>
@@ -254,7 +221,7 @@
               <svg class="ic" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
             </button>
           </div>
-          <div class="hint-line">Sürükle-bırak ile sayfa sırasını değiştirin</div>
+          <div class="hint-line">Sürükleyerek sayfa sırasını değiştirin</div>
           <div class="thumb-list" id="thumbList"></div>
         </div>
 
@@ -265,15 +232,15 @@
         <div class="rail-pane" id="rail-search">
           <div class="stack">
             <div>
-              <label class="lbl">Bul</label>
+              <label class="lbl">Aranacak Metin</label>
               <div class="search-bar">
-                <input id="searchInput" type="text" placeholder="Ör: Merhaba benim adım Said.">
+                <input id="searchInput" type="text" placeholder="Ör: Madde 4.2">
                 <button class="btn btn-sm btn-primary" id="btnSearch">Bul</button>
               </div>
             </div>
             <div>
-              <label class="lbl">Bununla Değiştir</label>
-              <input id="replaceInput" type="text" placeholder="Ör: Merhaba Said ben!">
+              <label class="lbl">Yeni Metin</label>
+              <input id="replaceInput" type="text" placeholder="Yerine yazılacak metin">
             </div>
             <label class="inline-check"><input type="checkbox" id="chkCaseSensitive"> Büyük/küçük harf duyarlı</label>
             <div class="row">
@@ -281,67 +248,86 @@
               <button class="btn btn-sm btn-primary flex-1" id="btnReplaceAll" disabled>Tüm Belgede</button>
             </div>
           </div>
-          <div id="searchStatus" class="hint-line mt-10"></div>
+          <div id="searchStatus" class="hint-line mt-10 mono"></div>
           <div class="search-results" id="searchResults"></div>
         </div>
       </aside>
 
       <main class="stage-wrap" id="dropStage">
-        <!-- Welcome -->
+        <!-- Asymmetric Editorial Welcome Spread (No Cards, No Feature Grids) -->
         <div class="welcome" id="welcomeScreen">
-          <div class="welcome-card">
-            <div class="welcome-emblem">
-              <svg viewBox="0 0 256 256">
-                <defs>
-                  <linearGradient id="w_bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#18181b"/><stop offset="100%" stop-color="#050507"/></linearGradient>
-                  <linearGradient id="w_g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#eab308"/><stop offset="100%" stop-color="#a16207"/></linearGradient>
-                </defs>
-                <rect x="6" y="6" width="244" height="244" rx="58" fill="url(#w_bg)"/>
-                <rect x="11" y="11" width="234" height="234" rx="54" fill="none" stroke="url(#w_g)" stroke-width="5" opacity="0.88"/>
-                <path d="M74 52 H146 L186 92 V192 C186 200 180 206 172 206 H74 C66 206 60 200 60 192 V66 C60 58 66 52 74 52 Z" fill="none" stroke="url(#w_g)" stroke-width="13" stroke-linejoin="round"/>
-                <path d="M144 52 V86 C144 90 148 94 152 94 H186" fill="none" stroke="url(#w_g)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-                <line x1="88" y1="122" x2="158" y2="122" stroke="url(#w_g)" stroke-width="12" stroke-linecap="round"/>
-                <line x1="88" y1="150" x2="142" y2="150" stroke="url(#w_g)" stroke-width="11" stroke-linecap="round" opacity="0.82"/>
-                <line x1="88" y1="176" x2="124" y2="176" stroke="url(#w_g)" stroke-width="11" stroke-linecap="round" opacity="0.58"/>
-                <polygon points="158,162 170,174 158,186 146,174" fill="url(#w_g)"/>
-              </svg>
+          <div class="welcome-spread">
+            <div class="welcome-primary">
+              <span class="eyebrow">Yerel Belge Çalışma Alanı</span>
+              <div class="welcome-head-row">
+                <div class="welcome-emblem" aria-hidden="true">
+                  <svg viewBox="0 0 256 256">
+                    <defs>
+                      <linearGradient id="w_bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#18181b"/><stop offset="100%" stop-color="#050507"/></linearGradient>
+                      <linearGradient id="w_g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#eab308"/><stop offset="100%" stop-color="#a16207"/></linearGradient>
+                    </defs>
+                    <rect x="6" y="6" width="244" height="244" rx="58" fill="url(#w_bg)"/>
+                    <rect x="11" y="11" width="234" height="234" rx="54" fill="none" stroke="url(#w_g)" stroke-width="5" opacity="0.88"/>
+                    <path d="M74 52 H146 L186 92 V192 C186 200 180 206 172 206 H74 C66 206 60 200 60 192 V66 C60 58 66 52 74 52 Z" fill="none" stroke="url(#w_g)" stroke-width="13" stroke-linejoin="round"/>
+                    <path d="M144 52 V86 C144 90 148 94 152 94 H186" fill="none" stroke="url(#w_g)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+                    <line x1="88" y1="122" x2="158" y2="122" stroke="url(#w_g)" stroke-width="12" stroke-linecap="round"/>
+                    <line x1="88" y1="150" x2="142" y2="150" stroke="url(#w_g)" stroke-width="11" stroke-linecap="round" opacity="0.82"/>
+                    <line x1="88" y1="176" x2="124" y2="176" stroke="url(#w_g)" stroke-width="11" stroke-linecap="round" opacity="0.58"/>
+                    <polygon points="158,162 170,174 158,186 146,174" fill="url(#w_g)"/>
+                  </svg>
+                </div>
+                <h1 class="welcome-title">sscDocTool</h1>
+              </div>
+              <p class="welcome-lead">PDF belgelerini orijinal yazı tipi ve arka planını koruyarak doğrudan düzenleyin; Word, Markdown, CSV, JSON ve Excel dosyalarını tek pencerede açıp dönüştürün. Tüm işlemler yalnızca bu bilgisayarda yürütülür.</p>
+              <div class="welcome-actions">
+                <button class="btn btn-primary btn-lg" id="btnWelcomeOpen">Belge Aç</button>
+                <button class="btn btn-lg" id="btnWelcomeWorkbench">Dosya Atölyesi</button>
+                <button class="btn btn-ghost btn-lg" id="btnWelcomeTour">Tanıtım Turu</button>
+              </div>
+              <div class="welcome-drop-line">
+                Bir PDF, DOCX, Markdown, CSV, JSON veya Excel dosyasını doğrudan bu alana bırakabilirsiniz.
+              </div>
             </div>
-            <h1>sscDocTool</h1>
-            <p class="welcome-lead">PDF okuma ve doğrudan metin düzenleme, Word/Markdown/Veri belge editörü ve tüm görsel, OCR, medya, arşiv, klasör, şifreleme araçları — %100 yerel, güvenli ve tek uygulamada.</p>
-            <div class="welcome-btns">
-              <button class="btn btn-primary btn-lg" id="btnWelcomeOpen">
-                <svg class="ic" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                <span>Belge Aç (PDF / Word / Metin)</span>
-              </button>
-              <button class="btn btn-lg" id="btnWelcomeWorkbench">
-                <svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-                <span>Dosya Atölyesi</span>
-              </button>
-              <button class="btn btn-lg btn-tour-cta" id="btnWelcomeTour">
-                <svg class="ic" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                <span>Tanıtım Turu</span>
-              </button>
+
+            <div class="welcome-index">
+              <div class="index-group">
+                <span class="eyebrow">Kapsam</span>
+                <ul class="index-list">
+                  <li>
+                    <strong>Yerinde PDF Düzenleme</strong>
+                    <span>Gömülü veya sistem yazı tiplerini otomatik eşleyerek metin düzenleme, kalıcı redaksiyon, imza, form doldurma ve PDF betik denetimi.</span>
+                  </li>
+                  <li>
+                    <strong>Metin ve Tablo Belgeleri</strong>
+                    <span>DOCX, Markdown, CSV, JSON, YAML ve XLSX dosyalarını bölünmüş önizlemeyle düzenleyip tek tıkla Türkçe PDF çıktısı alma.</span>
+                  </li>
+                  <li>
+                    <strong>Dosya Atölyesi</strong>
+                    <span>Doğal sıralı ve elle düzenlenebilir PDF birleştirme, görsel optimizasyonu, çevrimdışı OCR, FFmpeg medya, arşiv ve AES-256 şifreleme.</span>
+                  </li>
+                </ul>
+              </div>
+              <div class="index-group">
+                <span class="eyebrow">Kısayollar</span>
+                <table class="shortcut-table">
+                  <tr><td>Belge aç</td><td>Ctrl + O</td></tr>
+                  <tr><td>Kaydet / Farklı kaydet</td><td>Ctrl + S / Shift + S</td></tr>
+                  <tr><td>Bul ve değiştir</td><td>Ctrl + F</td></tr>
+                  <tr><td>Geri al / Yinele</td><td>Ctrl + Z / Y</td></tr>
+                </table>
+              </div>
             </div>
-            <div class="feature-grid">
-              <div class="feat-chip"><strong>PDF &amp; Doğrudan Metin Düzenle</strong><span>Tıkla-değiştir, kalıcı sansür, imza, form</span></div>
-              <div class="feat-chip"><strong>Word, Markdown, Veri Editörü</strong><span>DOCX/MD/TXT/CSV/JSON/XLSX aç, düzenle, PDF yap</span></div>
-              <div class="feat-chip"><strong>Tam Dosya Atölyesi</strong><span>Görsel, OCR, FFmpeg, Arşiv, Kopya Avcısı, AES-256</span></div>
-              <div class="feat-chip"><strong>Sertleştirilmiş Güvenlik</strong><span>PDF JS yok, CSRF/CSP korumalı, sıfır arka plan</span></div>
-            </div>
-            <p class="drop-tip">PDF, DOCX, Markdown, TXT, CSV, JSON veya Excel dosyasını doğrudan buraya sürükleyip bırakın.</p>
           </div>
         </div>
 
         <!-- Locked PDF -->
         <div class="welcome hidden" id="lockedScreen">
-          <div class="welcome-card">
-            <div class="welcome-emblem warn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </div>
-            <h2>Parola Korumalı PDF</h2>
-            <p id="lockedDocName" class="muted"></p>
-            <div class="row-center">
-              <input id="unlockPassInput" type="password" placeholder="PDF parolasını girin…">
+          <div class="locked-panel">
+            <span class="eyebrow">Korumalı Belge</span>
+            <h2>Parola Gerekiyor</h2>
+            <p id="lockedDocName" class="muted mono"></p>
+            <div class="row mt-12">
+              <input id="unlockPassInput" type="password" placeholder="PDF parolasını girin" class="flex-1">
               <button class="btn btn-primary" id="btnUnlock">Kilidi Aç</button>
             </div>
           </div>
@@ -359,7 +345,7 @@
 
               <div class="inline-editor hidden" id="inlineEditor">
                 <div class="inline-editor-bar">
-                  <input type="color" id="ieColor" value="#111111" title="Metin Rengi">
+                  <input type="color" id="ieColor" value="#141413" title="Metin Rengi">
                   <input type="number" id="ieSize" min="6" max="72" step="0.5" value="12" class="ie-size" title="Punto">
                   <label class="toggle-chip" title="Kalın"><input type="checkbox" id="ieBold"><span>B</span></label>
                   <label class="toggle-chip" title="İtalik"><input type="checkbox" id="ieItalic"><span>I</span></label>
@@ -380,7 +366,7 @@
           </div>
 
           <div class="floating-dock">
-            <button class="dock-btn" id="btnToggleRail" title="Kenar Çubuğunu Gizle / Göster">
+            <button class="dock-btn" id="btnToggleRail" title="Kenar Çubuğu">
               <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
             </button>
             <span class="dock-sep"></span>
@@ -391,9 +377,9 @@
             </div>
             <button class="dock-btn" id="btnNextPage" title="Sonraki Sayfa"><svg class="ic" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
             <span class="dock-sep"></span>
-            <button class="dock-btn" id="btnZoomOut"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+            <button class="dock-btn" id="btnZoomOut" title="Uzaklaştır"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
             <span id="zoomLabel" class="dock-zoom">130%</span>
-            <button class="dock-btn" id="btnZoomIn"><svg class="ic" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+            <button class="dock-btn" id="btnZoomIn" title="Yakınlaştır"><svg class="ic" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
             <button class="dock-btn dock-text" id="btnFitWidth">Sığdır</button>
             <span class="dock-sep"></span>
             <div class="mode-switch" id="readModeSwitch">
@@ -408,7 +394,7 @@
         <div class="text-editor-shell hidden" id="textEditorShell">
           <div class="text-split" id="textSplitGrid">
             <textarea id="tdocTextarea" class="tdoc-editor" spellcheck="false" placeholder="Belge içeriğini düzenleyin…"></textarea>
-            <iframe id="tdocPreviewFrame" class="tdoc-preview" sandbox="" title="Güvenli Canlı Önizleme"></iframe>
+            <iframe id="tdocPreviewFrame" class="tdoc-preview" sandbox="" title="Canlı Önizleme"></iframe>
           </div>
         </div>
       </main>
@@ -416,285 +402,328 @@
   </div>
 
   <!-- =================================================================== -->
-  <!-- VIEW B: DOSYA ATÖLYESİ (ALL 9 FILECRAFT STUDIOS INTEGRATED!)        -->
+  <!-- VIEW B: DOSYA ATÖLYESİ                                              -->
   <!-- =================================================================== -->
   <div class="view-pane" id="view-workbench">
     <div class="wb-shell">
       <aside class="wb-sidebar">
-        <div class="wb-sec-lbl">Dosya &amp; Medya Atölyesi</div>
+        <div class="wb-sec-lbl">Dosya Atölyesi</div>
         <button class="wb-nav active" data-wb="pdf">PDF Toplu İşlemler</button>
-        <button class="wb-nav" data-wb="image">Görsel Stüdyosu</button>
+        <button class="wb-nav" data-wb="image">Görsel İşleme</button>
         <button class="wb-nav" data-wb="ocr">Çevrimdışı OCR</button>
-        <button class="wb-nav" data-wb="media">Ses &amp; Video (FFmpeg)</button>
-        <button class="wb-nav" data-wb="data">Veri &amp; Belge Dönüştürücü</button>
+        <button class="wb-nav" data-wb="media">Ses ve Video (FFmpeg)</button>
+        <button class="wb-nav" data-wb="data">Veri ve Belge Dönüştürücü</button>
         <button class="wb-nav" data-wb="archive">Arşiv (ZIP / TAR / 7Z)</button>
-        <button class="wb-nav" data-wb="folder">Klasör &amp; Kopya Avcısı</button>
-        <button class="wb-nav" data-wb="security">Hash, AES-256 &amp; Diff</button>
-        <button class="wb-nav" data-wb="recipes">Akıllı Reçeteler</button>
+        <button class="wb-nav" data-wb="folder">Klasör ve Kopya Tarama</button>
+        <button class="wb-nav" data-wb="security">Hash, AES-256 ve Fark</button>
+        <button class="wb-nav" data-wb="recipes">Hazır İş Akışları</button>
 
         <div class="wb-sidebar-foot">
-          <span class="status-pill" id="wbFfmpegBadge">FFmpeg…</span>
-          <button class="btn btn-xs" id="btnWbOpenOutputs">Çıktı Klasörü</button>
+          <span class="status-inline" id="wbFfmpegBadge">FFmpeg</span>
+          <button class="btn btn-xs btn-ghost" id="btnWbOpenOutputs">Çıktılar</button>
         </div>
       </aside>
 
       <section class="wb-content">
-        <!-- WB 1: PDF BATCH -->
+        <!-- WB 1: PDF BATCH (Asymmetric Queue Left / Controls Right) -->
         <div class="wb-panel active" id="wb-pdf">
-          <div class="wb-card">
+          <div class="wb-header">
+            <span class="eyebrow">01 / Belge Birleştirme ve Sayfa İşlemleri</span>
             <h2 class="wb-h">PDF Toplu İşlemler</h2>
-            <div class="pill-tabs" id="wbPdfPills">
-              <button class="pill-tab active" data-val="merge">Birleştir</button>
-              <button class="pill-tab" data-val="split">Böl / Sayfa Çıkar</button>
-              <button class="pill-tab" data-val="compress">Sıkıştır</button>
-              <button class="pill-tab" data-val="to_images">PDF → Görsel</button>
-              <button class="pill-tab" data-val="images_to_pdf">Görsel → PDF</button>
-              <button class="pill-tab" data-val="extract_text">Metin / MD Çıkar</button>
-              <button class="pill-tab" data-val="modify">Döndür / Sayfa Sil</button>
-              <button class="pill-tab" data-val="watermark">Filigran &amp; Sayfa No</button>
-              <button class="pill-tab" data-val="protect">Şifrele</button>
-              <button class="pill-tab" data-val="unlock">Şifre Kaldır</button>
-              <button class="pill-tab" data-val="strip_meta">Metadata Temizle</button>
-              <button class="pill-tab" data-val="info">Bilgi</button>
+          </div>
+          <div class="action-tabs" id="wbPdfPills">
+            <button class="action-tab active" data-val="merge">Birleştir</button>
+            <button class="action-tab" data-val="split">Böl / Sayfa Çıkar</button>
+            <button class="action-tab" data-val="compress">Sıkıştır</button>
+            <button class="action-tab" data-val="to_images">PDF → Görsel</button>
+            <button class="action-tab" data-val="images_to_pdf">Görsel → PDF</button>
+            <button class="action-tab" data-val="extract_text">Metin / MD Çıkar</button>
+            <button class="action-tab" data-val="modify">Döndür / Sil</button>
+            <button class="action-tab" data-val="watermark">Filigran &amp; Sayfa No</button>
+            <button class="action-tab" data-val="protect">Şifrele</button>
+            <button class="action-tab" data-val="unlock">Şifre Kaldır</button>
+            <button class="action-tab" data-val="strip_meta">Metadata Temizle</button>
+            <button class="action-tab" data-val="info">Bilgi</button>
+          </div>
+
+          <div class="wb-split">
+            <div>
+              <label class="dropzone file-btn" data-drop="wbPdfFiles">
+                <strong>PDF veya görsel dosyalarını seçin ya da buraya bırakın</strong>
+                <span>Birden fazla dosya doğal ad sırasına göre (1, 2, 10) otomatik dizilir; aşağıdan sürükleyerek veya oklarla sırayı değiştirebilirsiniz.</span>
+                <input id="wbPdfFiles" type="file" multiple hidden>
+              </label>
+              <div class="fq-wrap" id="wbPdfFilesList"></div>
+              <div class="wb-error hidden" id="wbPdfError"></div>
+              <div class="wb-result hidden" id="wbPdfResult"></div>
             </div>
-            <label class="dropzone file-btn" data-drop="wbPdfFiles">
-              <strong>PDF (veya Görsel→PDF için görsel) dosyalarını bırakın veya tıklayın</strong>
-              <input id="wbPdfFiles" type="file" multiple hidden>
-            </label>
-            <div class="chip-list" id="wbPdfFilesList"></div>
-            <div class="grid-3 mt-12">
-              <div><label class="lbl">Sayfa Aralığı (ör. 1-3, 5)</label><input id="wbPdfRanges" type="text" placeholder="Tümü"></div>
-              <div><label class="lbl">Sıkıştırma</label><select id="wbPdfLevel"><option value="low">Düşük</option><option value="balanced" selected>Dengeli</option><option value="max">Maksimum</option></select></div>
-              <div><label class="lbl">Görsel Format / DPI</label><div class="row"><select id="wbPdfFmt" class="flex-1"><option value="png">PNG</option><option value="jpg">JPG</option><option value="webp">WebP</option></select><input id="wbPdfDpi" type="number" value="150" class="w-76"></div></div>
+
+            <div class="wb-col-side">
+              <div><label class="lbl">Sayfa Aralığı</label><input id="wbPdfRanges" type="text" placeholder="Tümü (ör. 1-3, 5)"></div>
+              <div><label class="lbl">Sıkıştırma Seviyesi</label><select id="wbPdfLevel"><option value="low">Düşük</option><option value="balanced" selected>Dengeli</option><option value="max">Maksimum</option></select></div>
+              <div><label class="lbl">Görsel Formatı / DPI</label><div class="row"><select id="wbPdfFmt" class="flex-1"><option value="png">PNG</option><option value="jpg">JPG</option><option value="webp">WebP</option></select><input id="wbPdfDpi" type="number" value="150" class="w-76"></div></div>
               <div><label class="lbl">Döndürme</label><select id="wbPdfRotate"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
               <div><label class="lbl">Silinecek Sayfalar</label><input id="wbPdfDelete" type="text" placeholder="Ör: 2, 4-6"></div>
-              <div><label class="lbl">Filigran / Parola</label><div class="row"><input id="wbPdfWm" type="text" placeholder="Filigran" class="flex-1"><input id="wbPdfPass" type="password" placeholder="Parola" class="flex-1"></div></div>
+              <div><label class="lbl">Filigran Metni</label><input id="wbPdfWm" type="text" placeholder="İsteğe bağlı"></div>
+              <div><label class="lbl">Parola (Şifrele / Kilit Aç)</label><input id="wbPdfPass" type="password" placeholder="Parola"></div>
+              <div class="stack">
+                <label class="inline-check"><input id="wbPdfEach" type="checkbox"> Her sayfayı ayrı PDF yap</label>
+                <label class="inline-check"><input id="wbPdfNums" type="checkbox"> Sayfa numarası ekle</label>
+                <label class="inline-check"><input id="wbPdfMd" type="checkbox"> Markdown biçiminde çıkar</label>
+              </div>
+              <button class="btn btn-primary btn-lg" id="btnWbPdfRun">İşlemi Çalıştır</button>
             </div>
-            <div class="row mt-10">
-              <label class="inline-check"><input id="wbPdfEach" type="checkbox"> Her sayfayı ayrı PDF yap</label>
-              <label class="inline-check"><input id="wbPdfNums" type="checkbox"> Sayfa No ekle</label>
-              <label class="inline-check"><input id="wbPdfMd" type="checkbox"> Markdown çıkar</label>
-              <button class="btn btn-primary" id="btnWbPdfRun">İşlemi Çalıştır</button>
-            </div>
-            <div class="wb-result hidden" id="wbPdfResult"></div>
           </div>
         </div>
 
         <!-- WB 2: IMAGE STUDIO -->
         <div class="wb-panel" id="wb-image">
-          <div class="wb-card">
-            <h2 class="wb-h">Görsel Stüdyosu</h2>
-            <div class="pill-tabs" id="wbImgPills">
-              <button class="pill-tab active" data-val="process">Dönüştür &amp; Optimize Et</button>
-              <button class="pill-tab" data-val="collage">Kolaj / Birleştir</button>
-              <button class="pill-tab" data-val="favicon">Favicon Paketi</button>
-              <button class="pill-tab" data-val="info">EXIF &amp; Bilgi</button>
+          <div class="wb-header">
+            <span class="eyebrow">02 / Format, Boyutlandırma ve EXIF</span>
+            <h2 class="wb-h">Görsel İşleme</h2>
+          </div>
+          <div class="action-tabs" id="wbImgPills">
+            <button class="action-tab active" data-val="process">Dönüştür ve Optimize Et</button>
+            <button class="action-tab" data-val="collage">Kolaj Oluştur</button>
+            <button class="action-tab" data-val="favicon">Favicon Paketi</button>
+            <button class="action-tab" data-val="info">EXIF ve Teknik Bilgi</button>
+          </div>
+          <div class="wb-split">
+            <div>
+              <label class="dropzone file-btn" data-drop="wbImgFiles">
+                <strong>Görselleri seçin veya bırakın</strong>
+                <span>PNG, JPG, WebP, HEIC, BMP, TIFF — kolaj sıralamasını listeden düzenleyebilirsiniz.</span>
+                <input id="wbImgFiles" type="file" multiple accept="image/*,.heic,.heif" hidden>
+              </label>
+              <div class="fq-wrap" id="wbImgFilesList"></div>
+              <div class="wb-error hidden" id="wbImgError"></div>
+              <div class="wb-result hidden" id="wbImgResult"></div>
             </div>
-            <label class="dropzone file-btn" data-drop="wbImgFiles">
-              <strong>Görselleri bırakın veya seçin (PNG, JPG, WebP, HEIC, BMP, TIFF…)</strong>
-              <input id="wbImgFiles" type="file" multiple accept="image/*,.heic,.heif" hidden>
-            </label>
-            <div class="chip-list" id="wbImgFilesList"></div>
-            <div class="grid-3 mt-12">
-              <div><label class="lbl">Hedef Format</label><select id="wbImgFmt"><option value="webp">WebP</option><option value="jpg">JPG</option><option value="png">PNG</option><option value="ico">ICO</option><option value="pdf">PDF</option><option value="tiff">TIFF</option></select></div>
-              <div><label class="lbl">Kalite (1-100)</label><input id="wbImgQual" type="number" value="85" min="1" max="100"></div>
-              <div><label class="lbl">Hedef Boyut (KB)</label><input id="wbImgKb" type="number" placeholder="İsteğe bağlı"></div>
-              <div><label class="lbl">Genişlik (px)</label><input id="wbImgW" type="number" placeholder="Otomatik"></div>
-              <div><label class="lbl">Yükseklik (px)</label><input id="wbImgH" type="number" placeholder="Otomatik"></div>
-              <div><label class="lbl">Yüzde Ölçek (%)</label><input id="wbImgScale" type="number" placeholder="Ör: 50"></div>
-              <div><label class="lbl">Döndür</label><select id="wbImgRot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
+            <div class="wb-col-side">
+              <div class="grid-2">
+                <div><label class="lbl">Hedef Format</label><select id="wbImgFmt"><option value="webp">WebP</option><option value="jpg">JPG</option><option value="png">PNG</option><option value="ico">ICO</option><option value="pdf">PDF</option><option value="tiff">TIFF</option></select></div>
+                <div><label class="lbl">Kalite (1-100)</label><input id="wbImgQual" type="number" value="85" min="1" max="100"></div>
+              </div>
+              <div class="grid-2">
+                <div><label class="lbl">Genişlik (px)</label><input id="wbImgW" type="number" placeholder="Otomatik"></div>
+                <div><label class="lbl">Yükseklik (px)</label><input id="wbImgH" type="number" placeholder="Otomatik"></div>
+              </div>
+              <div class="grid-2">
+                <div><label class="lbl">Hedef Boyut (KB)</label><input id="wbImgKb" type="number" placeholder="Opsiyonel"></div>
+                <div><label class="lbl">Ölçek (%)</label><input id="wbImgScale" type="number" placeholder="Ör: 50"></div>
+              </div>
+              <div class="grid-2">
+                <div><label class="lbl">Döndür</label><select id="wbImgRot"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></div>
+                <div><label class="lbl">Kolaj Yönü</label><select id="wbImgDir"><option value="vertical">Dikey</option><option value="horizontal">Yatay</option></select></div>
+              </div>
               <div><label class="lbl">Filigran Metni</label><input id="wbImgWm" type="text"></div>
-              <div><label class="lbl">Kolaj Yönü</label><select id="wbImgDir"><option value="vertical">Dikey</option><option value="horizontal">Yatay</option></select></div>
+              <div class="stack">
+                <label class="inline-check"><input id="wbImgExif" type="checkbox" checked> EXIF ve GPS verilerini temizle</label>
+                <label class="inline-check"><input id="wbImgGray" type="checkbox"> Siyah-beyaz</label>
+                <label class="inline-check"><input id="wbImgFlipH" type="checkbox"> Yatay çevir</label>
+                <label class="inline-check"><input id="wbImgFlipV" type="checkbox"> Dikey çevir</label>
+              </div>
+              <button class="btn btn-primary btn-lg" id="btnWbImgRun">Görselleri İşle</button>
             </div>
-            <div class="row mt-10">
-              <label class="inline-check"><input id="wbImgExif" type="checkbox" checked> EXIF/GPS Temizle</label>
-              <label class="inline-check"><input id="wbImgGray" type="checkbox"> Siyah-Beyaz</label>
-              <label class="inline-check"><input id="wbImgFlipH" type="checkbox"> Yatay Çevir</label>
-              <label class="inline-check"><input id="wbImgFlipV" type="checkbox"> Dikey Çevir</label>
-              <button class="btn btn-primary" id="btnWbImgRun">Görselleri İşle</button>
-            </div>
-            <div class="wb-result hidden" id="wbImgResult"></div>
           </div>
         </div>
 
         <!-- WB 3: OCR -->
         <div class="wb-panel" id="wb-ocr">
-          <div class="wb-card">
-            <h2 class="wb-h">Çevrimdışı OCR (Görsel &amp; Taranmış PDF → Metin)</h2>
-            <label class="dropzone file-btn" data-drop="wbOcrFile">
-              <strong>Görsel veya taranmış PDF seçin / bırakın</strong>
-              <input id="wbOcrFile" type="file" accept="image/*,.pdf" hidden>
-            </label>
-            <div class="chip-list" id="wbOcrFileList"></div>
-            <div class="row mt-12">
-              <div><label class="lbl">PDF Tarama DPI</label><input id="wbOcrDpi" type="number" value="200" class="w-100"></div>
-              <button class="btn btn-primary mt-12" id="btnWbOcrRun">Metni Çıkar (OCR)</button>
-            </div>
-            <div class="wb-result hidden" id="wbOcrResult"></div>
+          <div class="wb-header">
+            <span class="eyebrow">03 / RapidOCR Yerel Metin Tanıma</span>
+            <h2 class="wb-h">Çevrimdışı OCR</h2>
           </div>
+          <label class="dropzone file-btn" data-drop="wbOcrFile">
+            <strong>Görsel veya taranmış PDF seçin</strong>
+            <span>Çıkarılan metni doğrudan Belge Stüdyosunda düzenleyebilirsiniz.</span>
+            <input id="wbOcrFile" type="file" accept="image/*,.pdf" hidden>
+          </label>
+          <div class="fq-wrap" id="wbOcrFileList"></div>
+          <div class="row mt-12">
+            <div><label class="lbl">Tarama DPI</label><input id="wbOcrDpi" type="number" value="200" class="w-100"></div>
+            <button class="btn btn-primary mt-12" id="btnWbOcrRun">Metni Çıkar</button>
+          </div>
+          <div class="wb-error hidden" id="wbOcrError"></div>
+          <div class="wb-result hidden" id="wbOcrResult"></div>
         </div>
 
         <!-- WB 4: MEDIA (FFMPEG) -->
         <div class="wb-panel" id="wb-media">
-          <div class="wb-card">
-            <h2 class="wb-h">Ses &amp; Video İşleyici (FFmpeg)</h2>
-            <div class="pill-tabs" id="wbMediaPills">
-              <button class="pill-tab active" data-val="video">Video Sıkıştır / Dönüştür</button>
-              <button class="pill-tab" data-val="audio">Ses Çıkar / Dönüştür</button>
-              <button class="pill-tab" data-val="trim">Kırp (Trim)</button>
-              <button class="pill-tab" data-val="gif">Video → GIF</button>
-              <button class="pill-tab" data-val="probe">Medya Bilgisi</button>
-            </div>
-            <label class="dropzone file-btn" data-drop="wbMediaFile">
-              <strong>Video veya ses dosyası seçin (MP4, MKV, MOV, WebM, MP3, WAV…)</strong>
-              <input id="wbMediaFile" type="file" accept="video/*,audio/*" hidden>
-            </label>
-            <div class="chip-list" id="wbMediaFileList"></div>
-            <div class="grid-3 mt-12">
-              <div><label class="lbl">Hedef Format</label><select id="wbMedFmt"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mkv">MKV</option><option value="mp3">MP3</option><option value="wav">WAV</option><option value="m4a">M4A</option><option value="flac">FLAC</option><option value="ogg">OGG</option></select></div>
-              <div><label class="lbl">Video CRF (18-36)</label><input id="wbMedCrf" type="number" value="24"></div>
-              <div><label class="lbl">Maks. Yükseklik</label><select id="wbMedH"><option value="">Orijinal</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></div>
-              <div><label class="lbl">Başlangıç</label><input id="wbMedStart" type="text" value="0"></div>
-              <div><label class="lbl">Bitiş</label><input id="wbMedEnd" type="text" placeholder="00:01:30"></div>
-              <div><label class="lbl">Süre (sn)</label><input id="wbMedDur" type="text" placeholder="15"></div>
-              <div><label class="lbl">Ses Bitrate</label><select id="wbMedBr"><option value="128k">128k</option><option value="192k" selected>192k</option><option value="320k">320k</option></select></div>
-              <div><label class="lbl">GIF FPS / Genişlik</label><div class="row"><input id="wbMedFps" type="number" value="12" class="w-76"><input id="wbMedGifW" type="number" value="480" class="flex-1"></div></div>
-              <div class="row mt-12"><label class="inline-check"><input id="wbMedMute" type="checkbox"> Sessiz</label><label class="inline-check"><input id="wbMedNorm" type="checkbox"> Ses Dengele</label></div>
-            </div>
-            <div class="mt-12"><button class="btn btn-primary" id="btnWbMediaRun">Medyayı İşle</button></div>
-            <div class="wb-result hidden" id="wbMediaResult"></div>
+          <div class="wb-header">
+            <span class="eyebrow">04 / FFmpeg Yerel Motor</span>
+            <h2 class="wb-h">Ses ve Video İşleme</h2>
           </div>
+          <div class="action-tabs" id="wbMediaPills">
+            <button class="action-tab active" data-val="video">Video Sıkıştır / Dönüştür</button>
+            <button class="action-tab" data-val="audio">Ses Çıkar / Dönüştür</button>
+            <button class="action-tab" data-val="trim">Kırp</button>
+            <button class="action-tab" data-val="gif">Video → GIF</button>
+            <button class="action-tab" data-val="probe">Teknik Bilgi</button>
+          </div>
+          <label class="dropzone file-btn" data-drop="wbMediaFile">
+            <strong>Video veya ses dosyası seçin</strong>
+            <span>MP4, MKV, MOV, WebM, MP3, WAV, FLAC, M4A</span>
+            <input id="wbMediaFile" type="file" accept="video/*,audio/*" hidden>
+          </label>
+          <div class="fq-wrap" id="wbMediaFileList"></div>
+          <div class="grid-3 mt-12">
+            <div><label class="lbl">Hedef Format</label><select id="wbMedFmt"><option value="mp4">MP4</option><option value="webm">WebM</option><option value="mkv">MKV</option><option value="mp3">MP3</option><option value="wav">WAV</option><option value="m4a">M4A</option><option value="flac">FLAC</option><option value="ogg">OGG</option></select></div>
+            <div><label class="lbl">Video CRF (18-36)</label><input id="wbMedCrf" type="number" value="24"></div>
+            <div><label class="lbl">Maksimum Yükseklik</label><select id="wbMedH"><option value="">Orijinal</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></div>
+            <div><label class="lbl">Başlangıç</label><input id="wbMedStart" type="text" value="0"></div>
+            <div><label class="lbl">Bitiş</label><input id="wbMedEnd" type="text" placeholder="00:01:30"></div>
+            <div><label class="lbl">Süre (sn)</label><input id="wbMedDur" type="text" placeholder="15"></div>
+            <div><label class="lbl">Ses Bitrate</label><select id="wbMedBr"><option value="128k">128k</option><option value="192k" selected>192k</option><option value="320k">320k</option></select></div>
+            <div><label class="lbl">GIF FPS / Genişlik</label><div class="row"><input id="wbMedFps" type="number" value="12" class="w-76"><input id="wbMedGifW" type="number" value="480" class="flex-1"></div></div>
+            <div class="row mt-12"><label class="inline-check"><input id="wbMedMute" type="checkbox"> Sessiz</label><label class="inline-check"><input id="wbMedNorm" type="checkbox"> Ses dengele</label></div>
+          </div>
+          <div class="mt-12"><button class="btn btn-primary" id="btnWbMediaRun">Medyayı İşle</button></div>
+          <div class="wb-error hidden" id="wbMediaError"></div>
+          <div class="wb-result hidden" id="wbMediaResult"></div>
         </div>
 
         <!-- WB 5: DATA & DOCUMENT CONVERTER -->
         <div class="wb-panel" id="wb-data">
-          <div class="wb-card">
-            <h2 class="wb-h">Veri &amp; Belge Dönüştürücü</h2>
-            <p class="muted">CSV, JSON, Excel (.xlsx), YAML, TOML, Word (.docx), Markdown, HTML, TXT ve PDF arasında çevrimdışı dönüşüm.</p>
-            <label class="dropzone file-btn" data-drop="wbDataFile">
-              <strong>Dönüştürülecek veri veya metin belgesini bırakın</strong>
-              <input id="wbDataFile" type="file" hidden>
-            </label>
-            <div class="chip-list" id="wbDataFileList"></div>
-            <div class="row mt-12">
-              <div><label class="lbl">Hedef Format</label>
-                <select id="wbDataFmt">
-                  <option value="pdf">PDF Belge (.pdf)</option>
-                  <option value="docx">Word Belge (.docx)</option>
-                  <option value="xlsx">Excel (.xlsx)</option>
-                  <option value="csv">CSV (.csv)</option>
-                  <option value="json">JSON (.json)</option>
-                  <option value="yaml">YAML (.yaml)</option>
-                  <option value="md">Markdown (.md)</option>
-                  <option value="html">HTML Rapor (.html)</option>
-                  <option value="txt">Düz Metin (.txt)</option>
-                </select>
-              </div>
-              <button class="btn btn-primary mt-12" id="btnWbDataRun">Dönüştür</button>
-            </div>
-            <div class="wb-result hidden" id="wbDataResult"></div>
+          <div class="wb-header">
+            <span class="eyebrow">05 / Tablo ve Ofis Dönüşümü</span>
+            <h2 class="wb-h">Veri ve Belge Dönüştürücü</h2>
           </div>
+          <p class="muted">CSV, JSON, Excel (.xlsx), YAML, TOML, Word (.docx), Markdown, HTML, TXT ve PDF arasında çevrimdışı dönüşüm.</p>
+          <label class="dropzone file-btn" data-drop="wbDataFile">
+            <strong>Dönüştürülecek belge veya veri dosyasını seçin</strong>
+            <span>Çıktı PDF veya metin belgesini tek tıkla Belge Stüdyosunda açabilirsiniz.</span>
+            <input id="wbDataFile" type="file" hidden>
+          </label>
+          <div class="fq-wrap" id="wbDataFileList"></div>
+          <div class="row mt-12">
+            <div><label class="lbl">Hedef Format</label>
+              <select id="wbDataFmt">
+                <option value="pdf">PDF Belge (.pdf)</option>
+                <option value="docx">Word Belge (.docx)</option>
+                <option value="xlsx">Excel (.xlsx)</option>
+                <option value="csv">CSV (.csv)</option>
+                <option value="json">JSON (.json)</option>
+                <option value="yaml">YAML (.yaml)</option>
+                <option value="md">Markdown (.md)</option>
+                <option value="html">HTML Rapor (.html)</option>
+                <option value="txt">Düz Metin (.txt)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary mt-12" id="btnWbDataRun">Dönüştür</button>
+          </div>
+          <div class="wb-error hidden" id="wbDataError"></div>
+          <div class="wb-result hidden" id="wbDataResult"></div>
         </div>
 
         <!-- WB 6: ARCHIVE -->
         <div class="wb-panel" id="wb-archive">
-          <div class="wb-card">
-            <h2 class="wb-h">Arşiv Stüdyosu (ZIP / TAR.GZ / 7Z)</h2>
-            <div class="pill-tabs" id="wbArcPills">
-              <button class="pill-tab active" data-val="create">Arşiv Oluştur</button>
-              <button class="pill-tab" data-val="list">İçeriği İncele</button>
-              <button class="pill-tab" data-val="extract">Arşivi Çıkart</button>
-            </div>
-            <label class="dropzone file-btn" data-drop="wbArcFiles">
-              <strong>Dosyaları veya açılacak arşivi bırakın</strong>
-              <input id="wbArcFiles" type="file" multiple hidden>
-            </label>
-            <div class="chip-list" id="wbArcFilesList"></div>
-            <div class="row mt-12">
-              <div><label class="lbl">Format</label><select id="wbArcFmt"><option value="zip">ZIP</option><option value="tar.gz">TAR.GZ</option><option value="7z">7-Zip</option></select></div>
-              <div><label class="lbl">Parola (isteğe bağlı)</label><input id="wbArcPass" type="password"></div>
-              <button class="btn btn-primary mt-12" id="btnWbArcRun">Çalıştır</button>
-            </div>
-            <div class="wb-result hidden" id="wbArcResult"></div>
+          <div class="wb-header">
+            <span class="eyebrow">06 / Sıkıştırma ve Çıkarma</span>
+            <h2 class="wb-h">Arşiv İşlemleri</h2>
           </div>
+          <div class="action-tabs" id="wbArcPills">
+            <button class="action-tab active" data-val="create">Arşiv Oluştur</button>
+            <button class="action-tab" data-val="list">İçeriği Listele</button>
+            <button class="action-tab" data-val="extract">Arşivi Çıkart</button>
+          </div>
+          <label class="dropzone file-btn" data-drop="wbArcFiles">
+            <strong>Dosyaları veya açılacak arşivi bırakın</strong>
+            <span>ZIP, TAR.GZ ve 7-Zip desteklenir.</span>
+            <input id="wbArcFiles" type="file" multiple hidden>
+          </label>
+          <div class="fq-wrap" id="wbArcFilesList"></div>
+          <div class="row mt-12">
+            <div><label class="lbl">Format</label><select id="wbArcFmt"><option value="zip">ZIP</option><option value="tar.gz">TAR.GZ</option><option value="7z">7-Zip</option></select></div>
+            <div><label class="lbl">Parola (isteğe bağlı)</label><input id="wbArcPass" type="password"></div>
+            <button class="btn btn-primary mt-12" id="btnWbArcRun">Çalıştır</button>
+          </div>
+          <div class="wb-error hidden" id="wbArcError"></div>
+          <div class="wb-result hidden" id="wbArcResult"></div>
         </div>
 
         <!-- WB 7: FOLDER TOOLS -->
         <div class="wb-panel" id="wb-folder">
-          <div class="wb-card">
-            <h2 class="wb-h">Klasör Araçları &amp; Kopya Avcısı</h2>
-            <label class="lbl">Hedef Klasör</label>
-            <div class="row">
-              <input id="wbFolderPath" type="text" placeholder="Ör: C:\Users\pc\Downloads" class="flex-1">
-              <button class="btn btn-sm" id="btnWbPickFolder">Klasör Seç</button>
-            </div>
-            <div class="pill-tabs mt-12" id="wbFolderPills">
-              <button class="pill-tab active" data-val="rename">Toplu Yeniden Adlandır</button>
-              <button class="pill-tab" data-val="duplicates">Kopya Dosya Avcısı (SHA-256)</button>
-              <button class="pill-tab" data-val="organize">Akıllı Klasör Düzenleyici</button>
-            </div>
-
-            <div id="wbFSub-rename">
-              <div class="grid-3">
-                <div><label class="lbl">Önek</label><input id="wbRenPrefix" type="text"></div>
-                <div><label class="lbl">Sonek</label><input id="wbRenSuffix" type="text"></div>
-                <div><label class="lbl">Uzantı Filtresi</label><input id="wbRenExt" type="text" placeholder="jpg,png"></div>
-                <div><label class="lbl">Bul</label><input id="wbRenFind" type="text"></div>
-                <div><label class="lbl">Değiştir</label><input id="wbRenRep" type="text"></div>
-                <div class="row mt-12">
-                  <label class="inline-check"><input id="wbRenRegex" type="checkbox"> Regex</label>
-                  <label class="inline-check"><input id="wbRenNum" type="checkbox"> Numara</label>
-                  <label class="inline-check"><input id="wbRenDate" type="checkbox"> Tarih</label>
-                  <label class="inline-check"><input id="wbRenLow" type="checkbox"> Küçük harf</label>
-                </div>
-              </div>
-              <div class="row mt-12">
-                <button class="btn btn-sm" id="btnWbRenPreview">Önizle (Dry-Run)</button>
-                <button class="btn btn-sm btn-primary" id="btnWbRenApply">Uygula</button>
-              </div>
-            </div>
-
-            <div id="wbFSub-duplicates" class="hidden">
-              <div class="row">
-                <label class="inline-check"><input id="wbDupRec" type="checkbox" checked> Alt klasörleri tara</label>
-                <button class="btn btn-sm btn-primary" id="btnWbDupScan">Kopyaları Tara</button>
-              </div>
-            </div>
-
-            <div id="wbFSub-organize" class="hidden">
-              <div class="row">
-                <select id="wbOrgMode"><option value="category">Kategoriye Göre</option><option value="date">Tarihe Göre (YYYY-AA)</option><option value="extension">Uzantıya Göre</option></select>
-                <button class="btn btn-sm" id="btnWbOrgPreview">Önizle</button>
-                <button class="btn btn-sm btn-primary" id="btnWbOrgApply">Klasörü Düzenle</button>
-              </div>
-            </div>
-            <div class="wb-result hidden" id="wbFolderResult"></div>
+          <div class="wb-header">
+            <span class="eyebrow">07 / Toplu Klasör Bakımı</span>
+            <h2 class="wb-h">Klasör ve Kopya Tarama</h2>
           </div>
+          <label class="lbl">Hedef Klasör Yolu</label>
+          <div class="row">
+            <input id="wbFolderPath" type="text" placeholder="Ör: C:\Users\pc\Downloads" class="flex-1 mono">
+            <button class="btn" id="btnWbPickFolder">Klasör Seç</button>
+          </div>
+          <div class="action-tabs mt-12" id="wbFolderPills">
+            <button class="action-tab active" data-val="rename">Toplu Yeniden Adlandır</button>
+            <button class="action-tab" data-val="duplicates">Kopya Dosya Tarama (SHA-256)</button>
+            <button class="action-tab" data-val="organize">Klasör Düzenleyici</button>
+          </div>
+
+          <div id="wbFSub-rename">
+            <div class="grid-3">
+              <div><label class="lbl">Önek</label><input id="wbRenPrefix" type="text"></div>
+              <div><label class="lbl">Sonek</label><input id="wbRenSuffix" type="text"></div>
+              <div><label class="lbl">Uzantı Filtresi</label><input id="wbRenExt" type="text" placeholder="jpg,png"></div>
+              <div><label class="lbl">Bul</label><input id="wbRenFind" type="text"></div>
+              <div><label class="lbl">Değiştir</label><input id="wbRenRep" type="text"></div>
+              <div class="row mt-12">
+                <label class="inline-check"><input id="wbRenRegex" type="checkbox"> Regex</label>
+                <label class="inline-check"><input id="wbRenNum" type="checkbox"> Numara</label>
+                <label class="inline-check"><input id="wbRenDate" type="checkbox"> Tarih</label>
+                <label class="inline-check"><input id="wbRenLow" type="checkbox"> Küçük harf</label>
+              </div>
+            </div>
+            <div class="row mt-12">
+              <button class="btn" id="btnWbRenPreview">Önizle (Dry-Run)</button>
+              <button class="btn btn-primary" id="btnWbRenApply">Uygula</button>
+            </div>
+          </div>
+
+          <div id="wbFSub-duplicates" class="hidden">
+            <div class="row">
+              <label class="inline-check"><input id="wbDupRec" type="checkbox" checked> Alt klasörleri de tara</label>
+              <button class="btn btn-primary" id="btnWbDupScan">Kopyaları Tara</button>
+            </div>
+          </div>
+
+          <div id="wbFSub-organize" class="hidden">
+            <div class="row">
+              <select id="wbOrgMode" class="w-100 flex-1"><option value="category">Kategoriye Göre</option><option value="date">Tarihe Göre (YYYY-AA)</option><option value="extension">Uzantıya Göre</option></select>
+              <button class="btn" id="btnWbOrgPreview">Önizle</button>
+              <button class="btn btn-primary" id="btnWbOrgApply">Klasörü Düzenle</button>
+            </div>
+          </div>
+          <div class="wb-error hidden" id="wbFolderError"></div>
+          <div class="wb-result hidden" id="wbFolderResult"></div>
         </div>
 
-        <!-- WB 8: HASH, AES-256 & DIFF -->
+        <!-- WB 8: HASH, AES-256 & DIFF (Hairline Sections, Zero Card-in-Card) -->
         <div class="wb-panel" id="wb-security">
-          <div class="grid-2">
-            <div class="wb-card">
-              <h3 class="wb-h3">Dosya Hash &amp; Doğrulama</h3>
+          <div class="wb-header">
+            <span class="eyebrow">08 / Doğrulama, Şifreleme ve Karşılaştırma</span>
+            <h2 class="wb-h">Hash, AES-256 ve Dosya Farkı</h2>
+          </div>
+          <div class="wb-section grid-2">
+            <div class="stack">
+              <h3 class="wb-h3">Dosya Hash ve Doğrulama</h3>
               <input id="wbHashFile" type="file">
-              <div class="mt-10"><label class="lbl">Beklenen Hash (isteğe bağlı)</label><input id="wbHashExp" type="text" placeholder="SHA-256 / MD5"></div>
-              <button class="btn btn-primary btn-sm mt-10" id="btnWbHashRun">Hesapla</button>
+              <div><label class="lbl">Beklenen Hash (isteğe bağlı)</label><input id="wbHashExp" type="text" placeholder="SHA-256 veya MD5" class="mono"></div>
+              <div><button class="btn btn-primary btn-sm" id="btnWbHashRun">Hesapla</button></div>
               <div class="wb-result hidden" id="wbHashResult"></div>
             </div>
-            <div class="wb-card">
+            <div class="stack">
               <h3 class="wb-h3">AES-256-GCM Dosya Şifreleme</h3>
               <input id="wbCryptoFile" type="file">
-              <div class="mt-10"><label class="lbl">Parola</label><input id="wbCryptoPass" type="password"></div>
-              <div class="row mt-10">
+              <div><label class="lbl">Parola</label><input id="wbCryptoPass" type="password"></div>
+              <div class="row">
                 <button class="btn btn-primary btn-sm" id="btnWbEnc">Şifrele (.sscenc)</button>
                 <button class="btn btn-sm" id="btnWbDec">Şifre Çöz</button>
               </div>
               <div class="wb-result hidden" id="wbCryptoResult"></div>
             </div>
           </div>
-          <div class="wb-card mt-12">
-            <h3 class="wb-h3">İki Metin / Kod Dosyasını Karşılaştır (Diff)</h3>
+          <div class="wb-section">
+            <h3 class="wb-h3">İki Metin veya Kod Dosyasını Karşılaştır</h3>
             <div class="grid-2">
               <div><label class="lbl">1. Dosya (Eski)</label><input id="wbDiffA" type="file"></div>
               <div><label class="lbl">2. Dosya (Yeni)</label><input id="wbDiffB" type="file"></div>
@@ -706,77 +735,80 @@
 
         <!-- WB 9: RECIPES -->
         <div class="wb-panel" id="wb-recipes">
-          <div class="wb-card">
-            <h2 class="wb-h">Çok Adımlı Akıllı Reçeteler</h2>
-            <div class="grid-3" id="wbRecipeCards"></div>
-            <label class="dropzone file-btn mt-12" data-drop="wbRcpFiles">
-              <strong>Reçete uygulanacak dosyaları bırakın veya seçin</strong>
-              <input id="wbRcpFiles" type="file" multiple hidden>
-            </label>
-            <div class="chip-list" id="wbRcpFilesList"></div>
-            <div class="grid-3 mt-12">
-              <div><label class="lbl">Reçete</label><select id="wbRcpId"><option value="web-images">Web Görsel Optimizasyonu</option><option value="pdf-delivery">PDF Teslimat Paketi</option><option value="privacy-photos">Gizlilik Dostu Fotoğraf Paketi</option></select></div>
-              <div><label class="lbl">Maks. Genişlik (Görsel)</label><input id="wbRcpW" type="number" value="1920"></div>
-              <div><label class="lbl">Filigran (PDF Reçetesi)</label><input id="wbRcpWm" type="text"></div>
-            </div>
-            <button class="btn btn-primary mt-12" id="btnWbRcpRun">Reçeteyi Çalıştır</button>
-            <div class="wb-result hidden" id="wbRcpResult"></div>
+          <div class="wb-header">
+            <span class="eyebrow">09 / Çok Adımlı Otomasyon</span>
+            <h2 class="wb-h">Hazır İş Akışları</h2>
           </div>
+          <div class="rcp-list" id="wbRecipeCards"></div>
+          <label class="dropzone file-btn" data-drop="wbRcpFiles">
+            <strong>İş akışı uygulanacak dosyaları seçin veya bırakın</strong>
+            <span>PDF teslimat paketinde dosyalar aşağıdaki sıraya göre işlenir.</span>
+            <input id="wbRcpFiles" type="file" multiple hidden>
+          </label>
+          <div class="fq-wrap" id="wbRcpFilesList"></div>
+          <div class="grid-3 mt-12">
+            <div><label class="lbl">Seçili Reçete</label><select id="wbRcpId"><option value="web-images">Web Görsel Optimizasyonu</option><option value="pdf-delivery">PDF Teslimat Paketi</option><option value="privacy-photos">Gizlilik Dostu Fotoğraf Paketi</option></select></div>
+            <div><label class="lbl">Maks. Genişlik (Görsel)</label><input id="wbRcpW" type="number" value="1920"></div>
+            <div><label class="lbl">Filigran (PDF Reçetesi)</label><input id="wbRcpWm" type="text"></div>
+          </div>
+          <button class="btn btn-primary mt-12" id="btnWbRcpRun">İş Akışını Çalıştır</button>
+          <div class="wb-error hidden" id="wbRcpError"></div>
+          <div class="wb-result hidden" id="wbRcpResult"></div>
         </div>
       </section>
     </div>
   </div>
 </div>
 
-<!-- MODALS (PDF Security, Signature, Forms, Watermark, Compress, OCR, Inline Prompt) -->
+<!-- MODALS (Flat Architectural Dividers — Zero Card-in-Card) -->
 <div class="modal-bg hidden" id="securityModal">
   <div class="modal modal-lg">
-    <div class="modal-head"><h3>PDF Güvenlik Denetçisi &amp; Temizleyici</h3><button class="btn btn-icon-sm" data-close="securityModal">✕</button></div>
+    <div class="modal-head"><h3>PDF Güvenlik Denetçisi ve Temizleyici</h3><button class="btn btn-icon-sm" data-close="securityModal" title="Kapat">×</button></div>
     <div id="secAuditBody"></div>
     <hr class="divider">
     <div class="grid-2">
-      <div class="box">
-        <h4>Aktif İçerik &amp; Metadata Temizle</h4>
+      <div class="modal-block">
+        <h4>Aktif İçerik ve Metadata Temizle</h4>
         <p class="muted">Gömülü JavaScript, otomatik eylemler, gizli ekler ve tüm metadata/XMP izlerini kalıcı olarak siler.</p>
         <label class="inline-check"><input type="checkbox" id="chkStripLinks"> Harici URL bağlantılarını da kaldır</label>
-        <div class="mt-10"><button class="btn btn-primary btn-sm" id="btnRunSanitize">Belgeyi Güvenle Temizle</button></div>
+        <div class="mt-8"><button class="btn btn-primary btn-sm" id="btnRunSanitize">Belgeyi Temizle</button></div>
       </div>
-      <div class="box">
-        <h4>AES-256 Parola ile Şifrele &amp; Kaydet</h4>
+      <div class="modal-block">
+        <h4>AES-256 Parola ile Şifrele</h4>
         <p class="muted">Belgeyi güçlü AES-256 şifreleme ile yeni bir PDF dosyasına kaydedin.</p>
-        <input id="protectPassInput" type="password" placeholder="Güçlü parola girin…">
-        <div class="mt-10"><button class="btn btn-primary btn-sm" id="btnProtectSave">AES-256 Şifreli Farklı Kaydet</button></div>
+        <input id="protectPassInput" type="password" placeholder="Parola girin…">
+        <div class="mt-8"><button class="btn btn-primary btn-sm" id="btnProtectSave">Şifreli Farklı Kaydet</button></div>
       </div>
     </div>
     <hr class="divider">
-    <div class="box">
+    <div class="modal-block">
       <h4>Belge Metadata Bilgileri</h4>
       <div class="grid-2 mt-8">
         <input id="metaTitle" type="text" placeholder="Başlık"><input id="metaAuthor" type="text" placeholder="Yazar">
         <input id="metaSubject" type="text" placeholder="Konu"><input id="metaKeywords" type="text" placeholder="Anahtar Kelimeler">
       </div>
-      <div class="mt-10"><button class="btn btn-sm" id="btnSaveMeta">Metadata Güncelle</button></div>
+      <div class="mt-8"><button class="btn btn-sm" id="btnSaveMeta">Metadata Güncelle</button></div>
     </div>
   </div>
 </div>
 
 <div class="modal-bg hidden" id="sigModal">
   <div class="modal modal-lg">
-    <div class="modal-head"><h3>Dijital İmza &amp; Görsel Damga</h3><button class="btn btn-icon-sm" data-close="sigModal">✕</button></div>
+    <div class="modal-head"><h3>Dijital İmza ve Görsel Damga</h3><button class="btn btn-icon-sm" data-close="sigModal" title="Kapat">×</button></div>
     <div class="grid-2">
-      <div class="box">
+      <div class="modal-block">
         <h4>İmzanızı Çizin</h4>
         <canvas id="sigPadCanvas" width="380" height="150" class="sig-pad"></canvas>
         <div class="row mt-8">
           <input id="sigNameInput" type="text" placeholder="İmza adı" class="flex-1">
           <button class="btn btn-xs" id="btnClearSig">Temizle</button>
-          <button class="btn btn-xs btn-primary" id="btnSaveSig">Kaydet &amp; Kullan</button>
+          <button class="btn btn-xs btn-primary" id="btnSaveSig">Kaydet</button>
         </div>
-        <div class="mt-10"><label class="btn btn-xs file-btn">PNG / JPG İmza Yükle<input id="sigUploadInput" type="file" accept="image/*" hidden></label></div>
+        <div class="mt-8"><label class="btn btn-xs file-btn">PNG / JPG İmza Yükle<input id="sigUploadInput" type="file" accept="image/*" hidden></label></div>
       </div>
-      <div class="box">
-        <h4>Kayıtlı İmzalarınız</h4>
-        <p class="muted">İmzayı seçin ve PDF üzerinde sürükleyerek yerleştirin.</p>
+      <div class="modal-block">
+        <h4>Kayıtlı İmzalar</h4>
+        <p class="muted">Bir imza seçin ve PDF üzerinde yerleştireceğiniz alanı sürükleyin.</p>
         <div id="savedSigsList" class="sig-grid"></div>
       </div>
     </div>
@@ -785,7 +817,7 @@
 
 <div class="modal-bg hidden" id="formsModal">
   <div class="modal modal-lg">
-    <div class="modal-head"><h3>Etkileşimli PDF Form Alanları</h3><button class="btn btn-icon-sm" data-close="formsModal">✕</button></div>
+    <div class="modal-head"><h3>PDF Form Alanları</h3><button class="btn btn-icon-sm" data-close="formsModal" title="Kapat">×</button></div>
     <div id="formsFieldsContainer"></div>
     <div class="row mt-12 between">
       <label class="inline-check"><input type="checkbox" id="chkFlattenForms"> Formu düzleştir (kalıcı yap)</label>
@@ -796,9 +828,9 @@
 
 <div class="modal-bg hidden" id="watermarkModal">
   <div class="modal">
-    <div class="modal-head"><h3>Filigran, Üst/Alt Bilgi &amp; Sayfa No</h3><button class="btn btn-icon-sm" data-close="watermarkModal">✕</button></div>
+    <div class="modal-head"><h3>Filigran, Üst/Alt Bilgi ve Sayfa No</h3><button class="btn btn-icon-sm" data-close="watermarkModal" title="Kapat">×</button></div>
     <div class="stack">
-      <div><label class="lbl">Çapraz Filigran</label><input id="wmText" type="text" placeholder="GİZLİ / ONAYLANDI"></div>
+      <div><label class="lbl">Çapraz Filigran</label><input id="wmText" type="text" placeholder="TASLAK / GİZLİ"></div>
       <div><label class="lbl">Şeffaflık</label><input id="wmOpacity" type="number" step="0.05" min="0.05" max="0.85" value="0.20"></div>
       <div><label class="lbl">Üst Bilgi</label><input id="wmHeader" type="text"></div>
       <div><label class="lbl">Alt Bilgi</label><input id="wmFooter" type="text"></div>
@@ -810,24 +842,24 @@
 
 <div class="modal-bg hidden" id="compressModal">
   <div class="modal">
-    <div class="modal-head"><h3>Sıkıştırma &amp; Görsel Dışa Aktarma</h3><button class="btn btn-icon-sm" data-close="compressModal">✕</button></div>
+    <div class="modal-head"><h3>Sıkıştırma ve Görsel Dışa Aktarma</h3><button class="btn btn-icon-sm" data-close="compressModal" title="Kapat">×</button></div>
     <div class="stack">
-      <div><label class="lbl">Seviye</label><select id="compLevel"><option value="low">Düşük</option><option value="balanced" selected>Dengeli</option><option value="max">Maksimum</option></select></div>
+      <div><label class="lbl">Sıkıştırma Seviyesi</label><select id="compLevel"><option value="low">Düşük</option><option value="balanced" selected>Dengeli</option><option value="max">Maksimum</option></select></div>
       <button class="btn btn-primary btn-sm" id="btnRunCompress">PDF'i Sıkıştır</button>
       <hr class="divider">
-      <div class="row between"><span class="muted">Tüm sayfaları PNG (ZIP) indir:</span><button class="btn btn-sm" id="btnExportPngZip">PNG (ZIP) İndir</button></div>
+      <div class="row between"><span class="muted">Tüm sayfaları PNG (ZIP) olarak indir</span><button class="btn btn-sm" id="btnExportPngZip">PNG (ZIP) İndir</button></div>
     </div>
   </div>
 </div>
 
 <div class="modal-bg hidden" id="textModal">
   <div class="modal modal-lg">
-    <div class="modal-head"><h3>Sayfa Metni &amp; Çevrimdışı OCR</h3><button class="btn btn-icon-sm" data-close="textModal">✕</button></div>
+    <div class="modal-head"><h3>Sayfa Metni ve Çevrimdışı OCR</h3><button class="btn btn-icon-sm" data-close="textModal" title="Kapat">×</button></div>
     <div class="row mb-10">
       <button class="btn btn-sm" id="btnTextCurrent">Bu Sayfa</button>
       <button class="btn btn-sm" id="btnTextAll">Tüm Belge</button>
-      <button class="btn btn-sm btn-primary" id="btnRunPageOcr">Çevrimdışı OCR Çalıştır</button>
-      <button class="btn btn-sm" id="btnOpenExtractedAsDoc">Metin Editöründe Aç</button>
+      <button class="btn btn-sm btn-primary" id="btnRunPageOcr">Çevrimdışı OCR</button>
+      <button class="btn btn-sm" id="btnOpenExtractedAsDoc">Editörde Aç</button>
       <button class="btn btn-sm" id="btnCopyExtracted">Kopyala</button>
     </div>
     <textarea id="extractedTextArea" class="text-out" readonly></textarea>
@@ -836,7 +868,7 @@
 
 <div class="modal-bg hidden" id="inputModal">
   <div class="modal">
-    <div class="modal-head"><h3 id="inputModalTitle">Metin Girin</h3><button class="btn btn-icon-sm" data-close="inputModal">✕</button></div>
+    <div class="modal-head"><h3 id="inputModalTitle">Metin Girin</h3><button class="btn btn-icon-sm" data-close="inputModal" title="Kapat">×</button></div>
     <p id="inputModalHint" class="muted"></p>
     <textarea id="inputModalValue" rows="4" placeholder="Metninizi yazın…"></textarea>
     <div class="row mt-12 end">
@@ -854,8 +886,8 @@
   <div class="tour-spotlight hidden" id="tourSpotlight"></div>
   <div class="tour-card" id="tourCard">
     <div class="tour-head">
-      <span class="tour-step-badge" id="tourStepBadge">Adım 1 / 9</span>
-      <button class="btn btn-icon-sm" id="btnTourSkip" title="Kapat (Esc)">✕</button>
+      <span class="tour-step-badge" id="tourStepBadge">01 / 09</span>
+      <button class="btn btn-icon-sm" id="btnTourSkip" title="Kapat (Esc)">×</button>
     </div>
     <h3 class="tour-title" id="tourTitle"></h3>
     <p class="tour-desc" id="tourDesc"></p>

@@ -3,11 +3,29 @@
 from __future__ import annotations
 
 import io
+import re
 from pathlib import Path
 from typing import Any, Optional
 
 import pymupdf as fitz  # PyMuPDF
 from PIL import Image
+
+
+_NAT_CHUNK_RE = re.compile(r"(\d+)")
+
+
+def natural_sort_key(item: str | Path) -> list[tuple[int, int | str]]:
+    """Human-friendly alphanumeric sort key (e.g. sayfa_2.pdf before sayfa_10.pdf)."""
+    name = Path(item).name.casefold()
+    key: list[tuple[int, int | str]] = []
+    for chunk in _NAT_CHUNK_RE.split(name):
+        if not chunk:
+            continue
+        if chunk.isdigit():
+            key.append((0, int(chunk)))
+        else:
+            key.append((1, chunk))
+    return key
 
 
 def parse_page_ranges(spec: str, total_pages: int) -> list[int]:
@@ -61,15 +79,16 @@ def pdf_info(path: str | Path) -> dict[str, Any]:
         }
 
 
-def pdf_merge(inputs: list[str | Path], output: str | Path) -> dict[str, Any]:
+def pdf_merge(inputs: list[str | Path], output: str | Path, *, sort_by_name: bool = False) -> dict[str, Any]:
     if len(inputs) < 2:
         raise ValueError("Birleştirme için en az 2 PDF dosyası gereklidir.")
+    ordered = sorted(inputs, key=natural_sort_key) if sort_by_name else list(inputs)
     out_path = Path(output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     merged = fitz.open()
     total_pages = 0
     try:
-        for item in inputs:
+        for item in ordered:
             with fitz.open(item) as src:
                 merged.insert_pdf(src)
                 total_pages += len(src)
@@ -78,7 +97,8 @@ def pdf_merge(inputs: list[str | Path], output: str | Path) -> dict[str, Any]:
         merged.close()
     return {
         "output": str(out_path),
-        "input_count": len(inputs),
+        "input_count": len(ordered),
+        "order": [Path(p).name for p in ordered],
         "total_pages": total_pages,
         "size_bytes": out_path.stat().st_size,
     }
@@ -238,14 +258,15 @@ def pdf_to_images(
     return {"outputs": created, "count": len(created), "format": ext, "dpi": dpi}
 
 
-def images_to_pdf(image_paths: list[str | Path], output: str | Path) -> dict[str, Any]:
+def images_to_pdf(image_paths: list[str | Path], output: str | Path, *, sort_by_name: bool = False) -> dict[str, Any]:
     if not image_paths:
         raise ValueError("En az bir görsel seçilmelidir.")
+    ordered = sorted(image_paths, key=natural_sort_key) if sort_by_name else list(image_paths)
     out_path = Path(output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     pil_images: list[Image.Image] = []
     try:
-        for p in image_paths:
+        for p in ordered:
             im = Image.open(p)
             if im.mode in ("RGBA", "LA", "P"):
                 bg = Image.new("RGB", im.size, (255, 255, 255))
@@ -260,7 +281,12 @@ def images_to_pdf(image_paths: list[str | Path], output: str | Path) -> dict[str
     finally:
         for im in pil_images:
             im.close()
-    return {"output": str(out_path), "pages": len(image_paths), "size_bytes": out_path.stat().st_size}
+    return {
+        "output": str(out_path),
+        "pages": len(ordered),
+        "order": [Path(p).name for p in ordered],
+        "size_bytes": out_path.stat().st_size,
+    }
 
 
 def pdf_extract_text(

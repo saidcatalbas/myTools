@@ -194,7 +194,7 @@
       title.title = d.source_path || d.name;
       const closeBtn = document.createElement("button");
       closeBtn.className = "tab-close";
-      closeBtn.textContent = "✕";
+      closeBtn.textContent = "×";
       closeBtn.addEventListener("click", async (ev) => {
         ev.stopPropagation();
         await closeDoc(d.doc_id);
@@ -215,9 +215,9 @@
     const isText = Boolean(doc && doc.doc_category === "text");
     const locked = Boolean(isPdf && doc.locked);
 
-    $("pdfEditorBar").classList.toggle("hidden", isText);
+    $("pdfEditorBar").classList.toggle("hidden", !isPdf);
     $("textDocBar").classList.toggle("hidden", !isText);
-    $("workspaceRoot").classList.toggle("rail-collapsed", isText);
+    $("workspaceRoot").classList.toggle("rail-collapsed", !isPdf);
 
     $("welcomeScreen").classList.toggle("hidden", Boolean(doc));
     $("lockedScreen").classList.toggle("hidden", !locked);
@@ -688,12 +688,12 @@
     const rx = Math.min(x0, x1), ry = Math.min(y0, y1), rw = Math.abs(x1 - x0), rh = Math.abs(y1 - y0);
 
     if (state.tool === "highlight") {
-      ctx.fillStyle = "rgba(253, 224, 71, 0.42)"; ctx.fillRect(rx, ry, rw, rh);
+      ctx.fillStyle = "rgba(234, 179, 8, 0.36)"; ctx.fillRect(rx, ry, rw, rh);
     } else if (state.tool === "redact") {
-      ctx.fillStyle = "rgba(0,0,0,0.72)"; ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2;
+      ctx.fillStyle = "rgba(0,0,0,0.74)"; ctx.strokeStyle = "#c95252"; ctx.lineWidth = 1.5;
       ctx.fillRect(rx, ry, rw, rh); ctx.strokeRect(rx, ry, rw, rh);
     } else if (state.tool === "signature") {
-      ctx.fillStyle = "rgba(99,102,241,0.14)"; ctx.strokeStyle = "#6366f1"; ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
+      ctx.fillStyle = "rgba(201, 151, 44, 0.12)"; ctx.strokeStyle = "#c9972c"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
       ctx.fillRect(rx, ry, rw, rh); ctx.strokeRect(rx, ry, rw, rh); ctx.setLineDash([]);
     } else if (state.tool === "shape") {
       const sh = $("optShape").value;
@@ -751,7 +751,7 @@
         } else if (state.tool === "highlight" && Math.abs(endPt.x - startPt.x) >= 0.01) {
           const res = await apiJson(`${base}/highlight`, "POST", {
             x0_pct: startPt.x, y0_pct: startPt.y, x1_pct: endPt.x, y1_pct: endPt.y,
-            color: $("optColor").value === "#1d4ed8" ? "#fde047" : $("optColor").value, opacity: 0.38,
+            color: $("optColor").value === "#141413" ? "#eab308" : $("optColor").value, opacity: 0.36,
           });
           await refreshAfterMutation(res.doc);
         } else if (state.tool === "shape" && Math.hypot(endPt.x - startPt.x, endPt.y - startPt.y) >= 0.01) {
@@ -801,7 +801,7 @@
       const badge = $("secBadge");
       const labels = { clean: "Temiz", low: "Düşük", medium: "Orta", high: "Risk", locked: "Kilitli" };
       badge.textContent = labels[audit.risk_level] || audit.risk_level;
-      badge.className = "status-pill " + audit.risk_level;
+      badge.className = "status-inline " + audit.risk_level;
     } catch (_) {}
   }
 
@@ -1017,7 +1017,9 @@
       ev.target.value = "";
     });
     $("imgToPdfInput").addEventListener("change", async (ev) => {
-      const files = Array.from(ev.target.files || []); if (!files.length) return;
+      const trNat = new Intl.Collator("tr", { numeric: true, sensitivity: "base" });
+      const files = Array.from(ev.target.files || []).sort((a, b) => trNat.compare(a.name, b.name));
+      if (!files.length) return;
       const fd = new FormData(); files.forEach((f) => fd.append("files", f)); fd.append("title", "Gorseller.pdf");
       try {
         const res = await apiFetch("/api/docs/from-images", { method: "POST", body: fd });
@@ -1284,7 +1286,7 @@
     const step = TOUR_STEPS[tourState.step];
     if (!step) return;
     if (typeof step.onEnter === "function") { try { step.onEnter(); } catch (_) {} }
-    $("tourStepBadge").textContent = `Adım ${tourState.step + 1} / ${TOUR_STEPS.length}`;
+    $("tourStepBadge").textContent = `${String(tourState.step + 1).padStart(2, "0")} / ${String(TOUR_STEPS.length).padStart(2, "0")}`;
     $("tourTitle").textContent = step.title;
     $("tourDesc").textContent = step.desc;
     const kbd = $("tourKbd");
